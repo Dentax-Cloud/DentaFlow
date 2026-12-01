@@ -85,7 +85,7 @@ export const FEATURE_SUMMARIES: FeatureSummary[] = [
     href: "/features/security",
     title: "Multi-Tenant Security",
     shortDescription:
-      "Clerk auth, strict tenant isolation, RBAC, audit logs, and super-admin platform control.",
+      "Strict tenant isolation, RBAC, audit logs, and super-admin platform control.",
     icon: Shield,
     accent: "from-rose-500/20 to-pink-500/5",
   },
@@ -215,7 +215,7 @@ export const FEATURE_DETAILS: Record<FeatureSlug, FeatureDetail> = {
       },
       {
         title: "Patient portal",
-        description: "Secure Clerk-powered access to appointments, invoices, and plans.",
+        description: "Secure, tenant-scoped login for patients to view appointments, invoices, and plans.",
       },
       {
         title: "Recalls & engagement",
@@ -260,10 +260,10 @@ export const FEATURE_DETAILS: Record<FeatureSlug, FeatureDetail> = {
   security: {
     ...FEATURE_SUMMARIES[5],
     metaDescription:
-      "Enterprise multi-tenant security for dental SaaS — Clerk organizations, tenant isolation, RBAC, and super-admin controls.",
+      "Enterprise multi-tenant security for dental SaaS — strict tenant isolation, RBAC, and super-admin controls.",
     heroSubtitle: "Enterprise isolation. Platform oversight.",
     overview:
-      "Every clinic on DentaFlow runs in a fully isolated tenant backed by Clerk Organizations and row-level PostgreSQL scoping. Platform operators get super-admin tools without compromising clinic data boundaries.",
+      "Every clinic on DentaFlow runs in a fully isolated tenant backed by row-level PostgreSQL scoping enforced at the database layer. Platform operators get super-admin tools without compromising clinic data boundaries.",
     benefits: [
       "Guarantee clinic data never leaks across tenants",
       "Control staff access with role-based permissions",
@@ -272,8 +272,9 @@ export const FEATURE_DETAILS: Record<FeatureSlug, FeatureDetail> = {
     ],
     capabilities: [
       {
-        title: "Clerk Organizations",
-        description: "One org per clinic — the source of truth for tenancy.",
+        title: "Dedicated tenant model",
+        description:
+          "One tenant record per clinic in DentaFlow's own data model — the source of truth for tenancy.",
       },
       {
         title: "Row-level isolation",

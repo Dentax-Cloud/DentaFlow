@@ -75,7 +75,10 @@ type Props = {
   importHistory: HistoryRow[];
 };
 
-const ENTITIES: ImportEntity[] = ["PATIENT", "INVENTORY", "STAFF"];
+// Only entities actually implemented in src/lib/import/import-processor.ts belong here —
+// offering one that isn't wired up just lets a user walk through the whole wizard
+// and fail at the last step with "<entity> import not yet implemented".
+const ENTITIES: ImportEntity[] = ["PATIENT", "STAFF"];
 
 const MODE_LABELS: Record<ImportMode, string> = {
   CREATE_ONLY: "Create only",

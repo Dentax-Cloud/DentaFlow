@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   ArrowRight,
-  Play,
   Sparkles,
   CheckCircle2,
   Building2,
@@ -64,17 +63,6 @@ export default async function LandingPage() {
                 asChild
               >
                 <Link href="/login">Sign In</Link>
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="h-12 rounded-xl border-white/15 bg-transparent px-8 text-base text-zinc-300 hover:bg-white/5 hover:text-white"
-                asChild
-              >
-                <Link href="/sign-in?demo=true">
-                  <Play className="h-4 w-4" />
-                  Try Demo
-                </Link>
               </Button>
             </div>
 
@@ -182,7 +170,7 @@ export default async function LandingPage() {
               </p>
               <ul className="mt-8 space-y-4">
                 {[
-                  "Per-tenant data isolation with Clerk Organizations",
+                  "Per-tenant data isolation enforced at the database layer",
                   "Branch & chair management for multi-location groups",
                   "Super-admin dashboard for platform operators",
                   "Starter → Professional → Enterprise plan gating",

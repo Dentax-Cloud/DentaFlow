@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { Settings } from "@prisma/client";
 import { toast } from "sonner";
 import { Settings2 } from "lucide-react";
@@ -29,9 +30,12 @@ export function ClinicSettingsForm({
   canEdit: boolean;
 }) {
   const [currency, setCurrency] = useState(settings?.currency ?? "USD");
-  const [enablePatientPortal, setEnablePatientPortal] = useState(
-    settings?.enablePatientPortal ?? true,
-  );
+  // NOTE: Settings.enablePatientPortal is not read anywhere else in the app — the real
+  // on/off switch for the patient portal is Tenant.portalEnabled, set on the dedicated
+  // Portal Settings page. We still pass the existing stored value straight through here
+  // unchanged so saving this form never silently resets it, but there is no control for
+  // it in this form anymore (see the note next to Patient portal below).
+  const enablePatientPortal = settings?.enablePatientPortal ?? true;
   const [enableOnlinePayments, setEnableOnlinePayments] = useState(
     settings?.enableOnlinePayments ?? true,
   );
@@ -102,17 +106,14 @@ export function ClinicSettingsForm({
           <div className="space-y-4 rounded-lg border p-4">
             <div className="flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <Label htmlFor="patient-portal">Patient portal</Label>
+                <Label>Patient portal</Label>
                 <p className="text-sm text-muted-foreground">
-                  Allow patients to view appointments and records online
+                  Turned on and configured from the dedicated Portal Settings page, not here.
                 </p>
               </div>
-              <Switch
-                id="patient-portal"
-                checked={enablePatientPortal}
-                onCheckedChange={setEnablePatientPortal}
-                disabled={!canEdit}
-              />
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/admin/portal-settings">Open Portal Settings</Link>
+              </Button>
             </div>
             <div className="flex items-center justify-between gap-4">
               <div className="space-y-0.5">

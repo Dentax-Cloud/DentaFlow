@@ -12,7 +12,10 @@ export default async function PortalLoginPage({
 }) {
   const { slug } = await params;
   const tenant = await getPortalTenant(slug);
-  if (!tenant || !tenant.portalEnabled) notFound();
+  if (!tenant) notFound();
+  if (!tenant.portalEnabled) {
+    redirect(`/portal/${slug}/disabled`);
+  }
   if (!tenantHasPatientPortalEntitlement(tenant.subscriptionPlan)) {
     redirect(`/portal/${slug}/disabled?reason=plan`);
   }

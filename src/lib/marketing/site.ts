@@ -1,4 +1,4 @@
-export const TRUST_LOGOS = ["Clerk", "Stripe", "Prisma", "Next.js", "OpenAI", "PostgreSQL"] as const;
+export const TRUST_LOGOS = ["NextAuth", "Stripe", "Prisma", "Next.js", "OpenAI", "PostgreSQL"] as const;
 
 export const HIGHLIGHTS = [
   "14-day free trial on Starter",
@@ -11,5 +11,4 @@ export const MARKETING_NAV = [
   { label: "Features", href: "/#features" },
   { label: "Pricing", href: "/#pricing" },
   { label: "Platform", href: "/#platform" },
-  { label: "Demo", href: "/sign-in?demo=true" },
 ] as const;

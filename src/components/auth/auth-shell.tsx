@@ -81,7 +81,7 @@ export function AuthShell({
                   ? [
                       "14-day free trial — no credit card required",
                       "Interactive odontogram & smart scheduling",
-                      "Per-clinic data isolation with Clerk Organizations",
+                      "Per-clinic data isolation enforced at the database layer",
                       "Upgrade anytime as your practice grows",
                     ]
                   : [
