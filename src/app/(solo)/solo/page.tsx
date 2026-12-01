@@ -81,7 +81,7 @@ export default async function SoloTodayPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border bg-white p-6 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-slate-900">Today's schedule</h3>
+            <h3 className="text-lg font-semibold text-slate-900">Today&apos;s schedule</h3>
             <Link href="/appointments" className="text-sm font-medium text-blue-600 hover:underline">
               View calendar
             </Link>
