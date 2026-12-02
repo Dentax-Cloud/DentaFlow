@@ -37,7 +37,7 @@ export function ClinicTypeSelector({ value, onChange }: Props) {
               : "border-white/10 bg-zinc-900/50 hover:border-white/20",
           )}
         >
-          <p className="font-semibold text-white">Practice / Group</p>
+          <p className="font-semibold text-white">Enterprise</p>
           <p className="mt-1 text-xs text-zinc-400">
             Multiple staff and roles. Full multi-role workspace.
           </p>

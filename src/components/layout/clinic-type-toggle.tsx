@@ -44,7 +44,7 @@ export function ClinicTypeToggle({ current }: Props) {
           current === "practice" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"
         }`}
       >
-        Practice
+        Enterprise
       </button>
     </div>
   );

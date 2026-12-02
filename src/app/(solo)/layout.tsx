@@ -5,6 +5,10 @@ import Link from "next/link";
 import { getServerAuthSession } from "@/lib/auth";
 import { getTenantContext } from "@/lib/tenant/context";
 import { isSoloClinic } from "@/lib/clinic-type";
+import { isFuturisticUiEnabled } from "@/lib/ui-theme/feature-flag";
+import { getTenantAccentColorId, getAccentColorSwatch } from "@/lib/ui-theme/accent-color";
+import { ModeBadge } from "@/components/layout/mode-badge";
+import { AccentColorPicker } from "@/components/layout/accent-color-picker";
 
 const NAV = [
   { href: "/solo", label: "Today" },
@@ -35,6 +39,10 @@ export default async function SoloLayout({
     redirect("/dashboard");
   }
 
+  const futuristicUiEnabled = isFuturisticUiEnabled(ctx.tenant);
+  const accentColorId = getTenantAccentColorId(ctx.tenant);
+  const accentColorSwatch = getAccentColorSwatch(accentColorId);
+
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-20 border-b bg-white/90 backdrop-blur">
@@ -48,6 +56,16 @@ export default async function SoloLayout({
               <h1 className="text-base font-semibold leading-tight text-slate-900">{ctx.tenant.name}</h1>
             </div>
           </Link>
+          {futuristicUiEnabled && (
+            <div className="hidden items-center gap-3 md:flex">
+              <ModeBadge
+                mode="solo"
+                accentColor={accentColorSwatch.color}
+                accentColorDim={accentColorSwatch.dim}
+              />
+              <AccentColorPicker current={accentColorId} />
+            </div>
+          )}
           <nav className="hidden items-center gap-1 md:flex">
             {NAV.map((item) => (
               <Link

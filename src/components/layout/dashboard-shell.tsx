@@ -9,6 +9,7 @@ import { Sidebar, type SidebarUser } from "./sidebar";
 import { RoleRouteGuard } from "./role-route-guard";
 import { NotificationBell } from "./notification-bell";
 import type { UserRole } from "@prisma/client";
+import type { AccentColorId } from "@/lib/ui-theme/accent-color";
 
 export function DashboardShell({
   children,
@@ -21,6 +22,8 @@ export function DashboardShell({
   showHrNav = false,
   spineEnabled = true,
   clinicMode = null,
+  futuristicUiEnabled = false,
+  accentColorId = "azure",
 }: {
   children: React.ReactNode;
   userRole: UserRole;
@@ -32,6 +35,8 @@ export function DashboardShell({
   showHrNav?: boolean;
   spineEnabled?: boolean;
   clinicMode?: string | null;
+  futuristicUiEnabled?: boolean;
+  accentColorId?: AccentColorId;
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -73,6 +78,8 @@ export function DashboardShell({
           showHrNav={showHrNav}
           spineEnabled={spineEnabled}
           clinicMode={clinicMode}
+          futuristicUiEnabled={futuristicUiEnabled}
+          accentColorId={accentColorId}
         />
       </div>
 

@@ -18,6 +18,9 @@ import { getRoleLabel } from "@/lib/rbac/permissions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/layout/notification-bell";
+import { ModeBadge } from "@/components/layout/mode-badge";
+import { AccentColorPicker } from "@/components/layout/accent-color-picker";
+import { getAccentColorSwatch, type AccentColorId } from "@/lib/ui-theme/accent-color";
 
 export type SidebarUser = {
   firstName?: string | null;
@@ -52,6 +55,8 @@ export function Sidebar({
   showHrNav = false,
   spineEnabled = true,
   clinicMode = null,
+  futuristicUiEnabled = false,
+  accentColorId = "azure",
 }: {
   userRole: UserRole;
   user?: SidebarUser;
@@ -61,6 +66,8 @@ export function Sidebar({
   showHrNav?: boolean;
   spineEnabled?: boolean;
   clinicMode?: string | null;
+  futuristicUiEnabled?: boolean;
+  accentColorId?: AccentColorId;
 }) {
   const pathname = usePathname();
   const navGroups = useMemo(() => {
@@ -106,6 +113,17 @@ export function Sidebar({
           <p className="truncate text-[10px] text-muted-foreground">Powered by DentaFlow</p>
         </div>
       </div>
+
+      {futuristicUiEnabled && (
+        <div className="flex items-center justify-between gap-2 border-b px-6 py-3">
+          <ModeBadge
+            mode="enterprise"
+            accentColor={getAccentColorSwatch(accentColorId).color}
+            accentColorDim={getAccentColorSwatch(accentColorId).dim}
+          />
+          <AccentColorPicker current={accentColorId} />
+        </div>
+      )}
 
       <nav className="flex-1 space-y-2 overflow-y-auto p-4">
         {showHrSelfService && (

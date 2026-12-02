@@ -13,6 +13,8 @@ import { isHrModuleEnabled } from "@/lib/hr/feature-flag";
 import { db } from "@/lib/db";
 import { isEncounterSpineEnabled } from "@/lib/encounter/feature-flag";
 import { isSoloClinic } from "@/lib/clinic-type";
+import { isFuturisticUiEnabled } from "@/lib/ui-theme/feature-flag";
+import { getTenantAccentColorId } from "@/lib/ui-theme/accent-color";
 
 export default async function DashboardLayout({
   children,
@@ -90,6 +92,8 @@ export default async function DashboardLayout({
       showHrNav={isHrModuleEnabled(ctx.tenant)}
       spineEnabled={spineEnabled}
       clinicMode={clinicType ?? null}
+      futuristicUiEnabled={isFuturisticUiEnabled(ctx.tenant)}
+      accentColorId={getTenantAccentColorId(ctx.tenant)}
     >
       {children}
     </DashboardShell>
