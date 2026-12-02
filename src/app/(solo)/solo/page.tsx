@@ -54,9 +54,9 @@ export default async function SoloTodayPage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-blue-600">Good day</p>
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900">Today at {clinicName}</h2>
-          <p className="mt-1 text-sm text-slate-500">Your solo clinic action hub — book, treat, and bill from one place.</p>
+          <p className="text-sm font-medium text-primary">Good day</p>
+          <h2 className="text-3xl font-bold tracking-tight text-foreground">Today at {clinicName}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Your solo clinic action hub — book, treat, and bill from one place.</p>
         </div>
         <ClinicTypeToggle current={clinicType} />
       </div>
@@ -66,12 +66,12 @@ export default async function SoloTodayPage() {
           <Link
             key={action.href}
             href={action.href}
-            className="group rounded-2xl border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
+            className="group rounded-2xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
           >
             <div className={`mb-4 h-1.5 w-10 rounded-full bg-gradient-to-r ${action.accent}`} />
-            <p className="text-lg font-semibold text-slate-900">{action.title}</p>
-            <p className="mt-1 text-sm text-slate-500">{action.desc}</p>
-            <p className="mt-3 text-sm font-medium text-blue-600 opacity-0 transition group-hover:opacity-100">
+            <p className="text-lg font-semibold text-foreground">{action.title}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{action.desc}</p>
+            <p className="mt-3 text-sm font-medium text-primary opacity-0 transition group-hover:opacity-100">
               Open →
             </p>
           </Link>
@@ -79,32 +79,32 @@ export default async function SoloTodayPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl border bg-white p-6 lg:col-span-2">
+        <div className="rounded-2xl border bg-card p-6 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-slate-900">Today&apos;s schedule</h3>
-            <Link href="/appointments" className="text-sm font-medium text-blue-600 hover:underline">
+            <h3 className="text-lg font-semibold text-foreground">Today&apos;s schedule</h3>
+            <Link href="/appointments" className="text-sm font-medium text-primary hover:underline">
               View calendar
             </Link>
           </div>
-          <div className="mt-4 rounded-xl border border-dashed bg-slate-50 p-6 text-center">
-            <p className="text-sm text-slate-500">No appointments yet.</p>
+          <div className="mt-4 rounded-xl border border-dashed bg-muted/50 p-6 text-center">
+            <p className="text-sm text-muted-foreground">No appointments yet.</p>
             <Link
               href="/appointments/book"
-              className="mt-3 inline-flex rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="mt-3 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
               Book the first patient
             </Link>
           </div>
         </div>
 
-        <div className="rounded-2xl border bg-white p-6">
-          <h3 className="text-lg font-semibold text-slate-900">Quick links</h3>
+        <div className="rounded-2xl border bg-card p-6">
+          <h3 className="text-lg font-semibold text-foreground">Quick links</h3>
           <ul className="mt-4 space-y-2 text-sm">
-            <li><Link href="/patients" className="text-slate-700 hover:text-blue-600">Add or find a patient</Link></li>
-            <li><Link href="/appointments/book" className="text-slate-700 hover:text-blue-600">Book an appointment</Link></li>
-            <li><Link href="/clinical/chair-setup" className="text-slate-700 hover:text-blue-600">Prepare chair and tray</Link></li>
-            <li><Link href="/billing" className="text-slate-700 hover:text-blue-600">Create an invoice</Link></li>
-            <li><Link href="/admin" className="text-slate-700 hover:text-blue-600">Clinic settings</Link></li>
+            <li><Link href="/patients" className="text-foreground/80 hover:text-primary">Add or find a patient</Link></li>
+            <li><Link href="/appointments/book" className="text-foreground/80 hover:text-primary">Book an appointment</Link></li>
+            <li><Link href="/clinical/chair-setup" className="text-foreground/80 hover:text-primary">Prepare chair and tray</Link></li>
+            <li><Link href="/billing" className="text-foreground/80 hover:text-primary">Create an invoice</Link></li>
+            <li><Link href="/admin" className="text-foreground/80 hover:text-primary">Clinic settings</Link></li>
           </ul>
         </div>
       </div>

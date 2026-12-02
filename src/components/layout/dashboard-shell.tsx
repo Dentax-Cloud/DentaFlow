@@ -9,7 +9,7 @@ import { Sidebar, type SidebarUser } from "./sidebar";
 import { RoleRouteGuard } from "./role-route-guard";
 import { NotificationBell } from "./notification-bell";
 import type { UserRole } from "@prisma/client";
-import type { AccentColorId } from "@/lib/ui-theme/accent-color";
+import { getAccentCssVars, type AccentColorId } from "@/lib/ui-theme/accent-color";
 
 export function DashboardShell({
   children,
@@ -46,7 +46,13 @@ export function DashboardShell({
   }, [pathname]);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-background md:flex-row">
+    <div
+      className={cn(
+        "flex h-screen flex-col overflow-hidden bg-background md:flex-row",
+        futuristicUiEnabled && "dark theme-futuristic",
+      )}
+      style={futuristicUiEnabled ? getAccentCssVars(accentColorId) : undefined}
+    >
       <RoleRouteGuard role={userRole} />
       <div className="flex items-center border-b px-4 py-3 md:hidden">
         <button

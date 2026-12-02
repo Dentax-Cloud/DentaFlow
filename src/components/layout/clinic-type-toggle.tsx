@@ -25,13 +25,13 @@ export function ClinicTypeToggle({ current }: Props) {
   }
 
   return (
-    <div className="inline-flex rounded-lg border bg-white p-1 text-sm">
+    <div className="inline-flex rounded-lg border bg-card p-1 text-sm">
       <button
         type="button"
         disabled={pending}
         onClick={() => switchTo("solo")}
         className={`rounded-md px-3 py-1.5 ${
-          current === "solo" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"
+          current === "solo" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
         }`}
       >
         Solo
@@ -41,7 +41,7 @@ export function ClinicTypeToggle({ current }: Props) {
         disabled={pending}
         onClick={() => switchTo("practice")}
         className={`rounded-md px-3 py-1.5 ${
-          current === "practice" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"
+          current === "practice" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
         }`}
       >
         Enterprise

@@ -49,6 +49,44 @@
     --input: 217.2 32.6% 17.5%;
     --ring: 199 89% 48%;
   }
+
+  /*
+   * Phase 2 of the futuristic AI-oriented redesign concept
+   * (https://claude.ai/artifact/WJgDjnTb5w2SpkU8GjtTXW). Opt-in per tenant via
+   * FUTURISTIC_UI_ENABLED (src/lib/ui-theme/feature-flag.ts) — applied as a
+   * class on the dashboard/solo shell root, never on <html>, so it never
+   * interferes with the existing next-themes light/dark toggle (.dark above).
+   * Re-points the same shadcn tokens every component already consumes
+   * (bg-background, bg-card, text-foreground, border, etc.), so existing
+   * components pick up the look automatically. --primary/--ring default to
+   * the azure accent here; the tenant's actual chosen accent overrides them
+   * inline (see getAccentCssVars in src/lib/ui-theme/accent-color.ts).
+   * Values are HSL conversions of the approved mockup's palette
+   * (bg-0 #0A0C10, bg-2 #161A22, bg-3 #1D222C, text-0 #F3F5F8, text-1 #AEB6C2,
+   * critical #FF6B6B).
+   */
+  .theme-futuristic {
+    --background: 220 23% 5%;
+    --foreground: 210 20% 96%;
+    --card: 220 21% 11%;
+    --card-foreground: 210 20% 96%;
+    --popover: 220 21% 11%;
+    --popover-foreground: 210 20% 96%;
+    --secondary: 220 21% 14%;
+    --secondary-foreground: 210 20% 96%;
+    --muted: 220 21% 14%;
+    --muted-foreground: 216 18% 72%;
+    --accent: 220 21% 14%;
+    --accent-foreground: 210 20% 96%;
+    --destructive: 0 100% 71%;
+    --destructive-foreground: 220 20% 10%;
+    --border: 220 15% 20%;
+    --input: 220 15% 20%;
+    --radius: 1rem;
+    --primary: 198 100% 62%;
+    --primary-foreground: 220 20% 10%;
+    --ring: 198 100% 62%;
+  }
 }
 
 @layer base {
