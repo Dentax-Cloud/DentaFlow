@@ -13,7 +13,8 @@ import {
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { PricingSection } from "@/components/marketing/pricing-section";
 import { FEATURE_SUMMARIES } from "@/lib/marketing/features";
-import { HIGHLIGHTS, TRUST_LOGOS } from "@/lib/marketing/site";
+import { HIGHLIGHTS, TRUST_LOGOS, MODE_COMPARISON } from "@/lib/marketing/site";
+import { User } from "lucide-react";
 import { getPublicSubscriptionPlans } from "@/lib/subscription/plans-display";
 import { resolvePricingCountry } from "@/lib/geo/pricing-country";
 import { SUPPORTED_COUNTRIES } from "@/lib/countries";
@@ -92,6 +93,52 @@ export default async function LandingPage() {
                   {name}
                 </span>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Solo vs Enterprise */}
+        <section id="modes" className="px-4 py-24 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-6xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <Badge variant="outline" className="mb-4 border-white/10 text-zinc-400">
+                One platform, two modes
+              </Badge>
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+                Built for how you actually practice
+              </h2>
+              <p className="mt-4 text-lg text-zinc-400">
+                Whether you&apos;re a single chair or a multi-location group, DentaFlow adapts to
+                your clinic — not the other way around.
+              </p>
+            </div>
+
+            <div className="mt-16 grid gap-6 lg:grid-cols-2">
+              {MODE_COMPARISON.map((mode) => {
+                const Icon = mode.mode === "solo" ? User : Building2;
+                return (
+                  <div
+                    key={mode.mode}
+                    className="rounded-2xl border border-white/8 bg-zinc-900/40 p-8"
+                  >
+                    <div
+                      className={`mb-5 flex h-11 w-11 items-center justify-center rounded-xl ${mode.accentClass}`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-xl font-semibold tracking-tight">{mode.title}</h3>
+                    <p className="mt-2 text-sm text-zinc-400">{mode.tagline}</p>
+                    <ul className="mt-6 space-y-3">
+                      {mode.points.map((point) => (
+                        <li key={point} className="flex items-start gap-3 text-sm text-zinc-300">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500/80" />
+                          {point}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
