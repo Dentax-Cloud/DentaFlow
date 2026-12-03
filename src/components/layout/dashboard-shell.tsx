@@ -48,7 +48,7 @@ export function DashboardShell({
   return (
     <div
       className={cn(
-        "flex h-screen flex-col overflow-hidden bg-background md:flex-row",
+        "flex h-screen flex-col overflow-hidden bg-background text-foreground md:flex-row",
         futuristicUiEnabled && "dark theme-futuristic",
       )}
       style={futuristicUiEnabled ? getAccentCssVars(accentColorId) : undefined}

@@ -51,7 +51,7 @@ export default async function SoloLayout({
   return (
     <div
       className={cn(
-        "min-h-screen bg-background",
+        "min-h-screen bg-background text-foreground",
         futuristicUiEnabled && "dark theme-futuristic",
       )}
       style={futuristicUiEnabled ? getAccentCssVars(accentColorId) : undefined}
