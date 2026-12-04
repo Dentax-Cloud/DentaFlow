@@ -75,10 +75,23 @@ export function ResetOwnerPasswordButton({
     try {
       await navigator.clipboard.writeText(result.password);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      toast.success("Password copied to clipboard");
     } catch {
       toast.error("Could not copy — select and copy manually.");
     }
+  }
+
+  function handleCloseClick() {
+    if (
+      !copied &&
+      !window.confirm(
+        "You haven't copied this password yet. Once you close this window, it won't be shown again " +
+          "— the next reset will generate a different one. Close anyway?",
+      )
+    ) {
+      return;
+    }
+    setResult(null);
   }
 
   return (
@@ -101,8 +114,12 @@ export function ResetOwnerPasswordButton({
         {size !== "icon" && label}
       </Button>
 
-      <Dialog open={!!result} onOpenChange={(open) => !open && setResult(null)}>
-        <DialogContent className="border-white/10 bg-zinc-900 text-zinc-100">
+      <Dialog open={!!result} onOpenChange={(open) => !open && handleCloseClick()}>
+        <DialogContent
+          className="border-white/10 bg-zinc-900 text-zinc-100"
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+        >
           <DialogHeader>
             <DialogTitle className="text-zinc-100">Password reset</DialogTitle>
             <DialogDescription className="text-zinc-400">
@@ -130,13 +147,20 @@ export function ResetOwnerPasswordButton({
               )}
             </Button>
           </div>
-          <p className="text-xs text-zinc-500">
-            This password is shown once and is not stored anywhere in plaintext. The owner
-            should change it after logging in.
-          </p>
+          {copied ? (
+            <p className="text-xs text-zinc-500">
+              This password is shown once and is not stored anywhere in plaintext. The owner
+              should change it after logging in.
+            </p>
+          ) : (
+            <p className="text-xs font-medium text-amber-400">
+              You haven&apos;t copied this password yet — closing this window won&apos;t show it
+              again.
+            </p>
+          )}
 
           <DialogFooter>
-            <Button type="button" onClick={() => setResult(null)}>
+            <Button type="button" onClick={handleCloseClick}>
               Done
             </Button>
           </DialogFooter>
