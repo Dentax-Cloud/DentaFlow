@@ -63,14 +63,14 @@ const STATUS_CONFIG: Record<
 > = {
   SCHEDULED: {
     label: "Scheduled",
-    color: "bg-gray-100 text-gray-700",
+    color: "bg-muted text-muted-foreground",
     next: "CONFIRMED",
     nextLabel: "Confirm appointment",
     icon: "📋",
   },
   CONFIRMED: {
     label: "Confirmed",
-    color: "bg-blue-100 text-blue-700",
+    color: "bg-primary/10 text-primary",
     next: "ARRIVED",
     nextLabel: "Check in patient",
     icon: "✅",
@@ -261,8 +261,8 @@ export function AppointmentDrawer({
         onClick={onClose}
       />
 
-      <div className="fixed bottom-0 right-0 top-0 z-50 flex w-full max-w-[480px] animate-in slide-in-from-right flex-col overflow-hidden bg-white shadow-2xl duration-200">
-        <div className="flex items-center justify-between border-b bg-gray-50 px-5 py-4">
+      <div className="fixed bottom-0 right-0 top-0 z-50 flex w-full max-w-[480px] animate-in slide-in-from-right flex-col overflow-hidden bg-card shadow-2xl duration-200">
+        <div className="flex items-center justify-between border-b bg-muted px-5 py-4">
           <div>
             <p className="font-mono text-xs text-muted-foreground">
               {appointment?.appointmentRef ?? "Loading..."}
@@ -276,7 +276,7 @@ export function AppointmentDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 transition-colors hover:bg-gray-200"
+            className="rounded-lg p-2 transition-colors hover:bg-muted"
           >
             <X className="h-5 w-5" />
           </button>
@@ -284,7 +284,7 @@ export function AppointmentDrawer({
 
         {loading ? (
           <div className="flex flex-1 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           </div>
         ) : appointment ? (
           <div className="flex-1 overflow-y-auto">
@@ -292,8 +292,8 @@ export function AppointmentDrawer({
               <>
                 <div className="border-b px-5 py-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-200">
-                      <Clock className="h-5 w-5 text-gray-600" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                      <Clock className="h-5 w-5 text-muted-foreground" />
                     </div>
                     <div>
                       <p className="font-semibold">Blocked time</p>
@@ -351,8 +351,8 @@ export function AppointmentDrawer({
             <div className="border-b px-5 py-4">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
-                    <User className="h-5 w-5 text-blue-600" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                    <User className="h-5 w-5 text-primary" />
                   </div>
                   <div>
                     <p className="font-semibold">
@@ -370,7 +370,7 @@ export function AppointmentDrawer({
                     router.push(`/patients/${appointment.patient!.id}`);
                     onClose();
                   }}
-                  className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                  className="flex items-center gap-1 text-xs text-primary hover:underline"
                 >
                   360 View <ChevronRight className="h-3 w-3" />
                 </button>
@@ -464,10 +464,10 @@ export function AppointmentDrawer({
                       <div
                         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                           isCurrent
-                            ? "bg-blue-600 text-white"
+                            ? "bg-primary text-white"
                             : isPast
                               ? "bg-green-500 text-white"
-                              : "bg-gray-200 text-gray-400"
+                              : "bg-muted text-muted-foreground"
                         }`}
                       >
                         {isPast ? "✓" : cfg.icon}
@@ -475,7 +475,7 @@ export function AppointmentDrawer({
                       <span
                         className={
                           isCurrent
-                            ? "font-semibold text-blue-700"
+                            ? "font-semibold text-primary"
                             : isPast
                               ? "text-green-700"
                               : "text-muted-foreground"
@@ -498,7 +498,7 @@ export function AppointmentDrawer({
                   className={
                     statusCfg!.next === "IN_CHAIR"
                       ? "w-full"
-                      : "w-full bg-blue-600 hover:bg-blue-700"
+                      : "w-full bg-primary hover:bg-primary/90"
                   }
                   size="lg"
                 >
@@ -508,7 +508,7 @@ export function AppointmentDrawer({
 
               {showChairside && (
                 <Button
-                  className="w-full bg-blue-600 hover:bg-blue-700"
+                  className="w-full bg-primary hover:bg-primary/90"
                   size="lg"
                   disabled={isPending}
                   onClick={handleBeginChairside}

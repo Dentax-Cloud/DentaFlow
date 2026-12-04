@@ -31,9 +31,9 @@ import {
 
 const QUICK_CONDITIONS = [
   { label: "Caries", value: "CARIES", color: "bg-red-500" },
-  { label: "Restoration", value: "RESTORATION", color: "bg-blue-500" },
+  { label: "Restoration", value: "RESTORATION", color: "bg-primary" },
   { label: "Crown", value: "CROWN", color: "bg-yellow-500" },
-  { label: "Extraction", value: "MISSING", color: "bg-gray-500" },
+  { label: "Extraction", value: "MISSING", color: "bg-muted-foreground" },
   { label: "Root Canal", value: "ROOT_CANAL", color: "bg-purple-500" },
 ];
 
@@ -435,7 +435,7 @@ export function ChairsidePanel({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by code or name (e.g. D1110 or Cleaning)..."
-            className="mb-2 w-full rounded-md border px-3 py-2 text-sm"
+            className="mb-2 w-full rounded-md border bg-background text-foreground px-3 py-2 text-sm"
           />
           {query.length > 0 && (
             <div className="max-h-48 divide-y overflow-y-auto rounded-md border">
@@ -547,7 +547,7 @@ export function ChairsidePanel({
             }
             rows={3}
             className={`w-full resize-none rounded-md border px-3 py-2 text-sm ${
-              isListening ? "border-red-400 bg-red-50" : ""
+              isListening ? "border-red-400 bg-red-50 text-red-950" : "bg-background text-foreground"
             }`}
           />
         </Card>
@@ -580,7 +580,7 @@ export function ChairsidePanel({
                       ? "border-amber-300 bg-amber-50"
                       : entry.includeInInvoice
                         ? "border-green-200 bg-green-50"
-                        : "border-gray-200 bg-gray-50"
+                        : "border-border bg-muted"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -591,7 +591,7 @@ export function ChairsidePanel({
                         </span>
                       )}
                       {entry.procedureCode && (
-                        <span className="mr-1 font-mono text-xs text-blue-600">
+                        <span className="mr-1 font-mono text-xs text-primary">
                           {entry.procedureCode}
                         </span>
                       )}

@@ -26,11 +26,11 @@ type Props = {
 };
 
 const BARCODE_TYPE_COLORS: Record<string, string> = {
-  EAN13: "bg-blue-100 text-blue-700",
-  EAN8: "bg-blue-100 text-blue-700",
+  EAN13: "bg-primary/10 text-primary",
+  EAN8: "bg-primary/10 text-primary",
   UPCA: "bg-purple-100 text-purple-700",
   GS1_128: "bg-green-100 text-green-700",
-  CODE128: "bg-gray-100 text-gray-700",
+  CODE128: "bg-muted text-muted-foreground",
 };
 
 function mapFormatToType(format: string): string {
@@ -104,7 +104,7 @@ export function SupplierBarcodePanel({
               <div className="flex items-center gap-3">
                 <Badge
                   variant="secondary"
-                  className={BARCODE_TYPE_COLORS[bc.barcodeType] ?? "bg-gray-100"}
+                  className={BARCODE_TYPE_COLORS[bc.barcodeType] ?? "bg-muted"}
                 >
                   {bc.barcodeType}
                 </Badge>
@@ -152,10 +152,10 @@ export function SupplierBarcodePanel({
       )}
 
       {scannedCode && (
-        <div className="space-y-3 rounded-lg border-2 border-blue-400 bg-blue-50/50 p-4">
-          <p className="text-sm font-semibold text-blue-800">Barcode scanned</p>
+        <div className="space-y-3 rounded-lg border-2 border-primary bg-primary/10 p-4">
+          <p className="text-sm font-semibold text-primary">Barcode scanned</p>
 
-          <div className="rounded border bg-white p-2 font-mono text-sm">{scannedCode}</div>
+          <div className="rounded border bg-card p-2 font-mono text-sm">{scannedCode}</div>
 
           {gs1Data && (gs1Data.gtin || gs1Data.lotNumber) && (
             <div className="space-y-1 rounded border border-green-200 bg-green-50 p-3 text-xs">

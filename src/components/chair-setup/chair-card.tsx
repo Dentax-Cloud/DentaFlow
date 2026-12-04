@@ -109,7 +109,7 @@ export function ChairCard({
         </div>
         <div className="flex items-center gap-2">
           {setup?.readyAt && (
-            <span className="rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-green-700">
+            <span className="rounded-full bg-card/90 px-2 py-0.5 text-xs font-medium text-green-700">
               ✓ Prepped
             </span>
           )}
@@ -117,10 +117,10 @@ export function ChairCard({
         </div>
       </div>
 
-      <div className="border-b bg-gray-50 px-4 py-3">
+      <div className="border-b bg-muted px-4 py-3">
         {assignedDoctor ? (
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
               {doctorInitials(assignedDoctor)}
             </div>
             <div>
@@ -139,7 +139,7 @@ export function ChairCard({
 
       <div className="grid grid-cols-3 gap-2 border-b px-4 py-2 text-center">
         <div>
-          <p className="text-lg font-bold text-blue-600">{apptCount}</p>
+          <p className="text-lg font-bold text-primary">{apptCount}</p>
           <p className="text-xs text-muted-foreground">Appointments</p>
         </div>
         <div>

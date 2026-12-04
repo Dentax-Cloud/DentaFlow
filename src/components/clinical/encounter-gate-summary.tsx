@@ -20,7 +20,7 @@ export function EncounterGateSummary({
 
   return (
     <section className={className ?? "space-y-3"}>
-      <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-slate-500">
+      <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-muted-foreground">
         Gate summary
       </h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

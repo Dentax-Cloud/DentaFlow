@@ -71,7 +71,7 @@ export function ScheduleTable({
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b bg-gray-50">
+          <tr className="border-b bg-muted">
             <th className="px-4 py-3 text-left font-semibold">Chair</th>
             <th className="px-4 py-3 text-left font-semibold">Type</th>
             <th className="px-4 py-3 text-left font-semibold">Morning Shift</th>
@@ -84,7 +84,7 @@ export function ScheduleTable({
           {chairs.map((chair) => {
             const chairType = chair.chairType as ChairType;
             return (
-              <tr key={chair.id} className="border-b hover:bg-gray-50">
+              <tr key={chair.id} className="border-b hover:bg-muted">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <div
@@ -98,7 +98,7 @@ export function ScheduleTable({
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs">
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
                     {CHAIR_TYPE_ICONS[chairType]} {CHAIR_TYPE_LABELS[chairType]}
                   </span>
                 </td>
@@ -109,7 +109,7 @@ export function ScheduleTable({
                     <td key={shift} className="px-4 py-3">
                       {schedule && doctor ? (
                         <div className="flex items-center gap-2">
-                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                             {doctorInitials(doctor)}
                           </div>
                           <div>
@@ -132,7 +132,7 @@ export function ScheduleTable({
                         <button
                           type="button"
                           onClick={() => onAssign(chair.id, shift)}
-                          className="rounded border border-dashed border-blue-300 px-2 py-1 text-xs text-blue-600 hover:border-blue-500 hover:text-blue-800"
+                          className="rounded border border-dashed border-primary/40 px-2 py-1 text-xs text-primary hover:border-primary hover:text-primary"
                         >
                           + Assign doctor
                         </button>

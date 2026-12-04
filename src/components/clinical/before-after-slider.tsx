@@ -74,11 +74,11 @@ export function BeforeAfterSlider({
       </div>
 
       <div
-        className="pointer-events-none absolute bottom-0 top-0 w-0.5 bg-white shadow-lg"
+        className="pointer-events-none absolute bottom-0 top-0 w-0.5 bg-card shadow-lg"
         style={{ left: `${position}%` }}
       >
-        <div className="absolute top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-lg">
-          <span className="text-xs font-bold text-gray-700">⇔</span>
+        <div className="absolute top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-card shadow-lg">
+          <span className="text-xs font-bold text-muted-foreground">⇔</span>
         </div>
       </div>
 

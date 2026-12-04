@@ -126,8 +126,8 @@ export function NotificationBell() {
             className="fixed inset-0 z-40"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute right-0 top-full z-50 mt-2 w-96 overflow-hidden rounded-xl border bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b bg-gray-50 px-4 py-3">
+          <div className="absolute right-0 top-full z-50 mt-2 w-96 overflow-hidden rounded-xl border bg-card shadow-2xl">
+            <div className="flex items-center justify-between border-b bg-muted px-4 py-3">
               <h3 className="text-sm font-semibold">
                 Notifications
                 {unreadCount > 0 && (
@@ -140,7 +140,7 @@ export function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => void handleMarkAllRead()}
-                  className="text-xs text-blue-600 hover:text-blue-800"
+                  className="text-xs text-primary hover:text-primary"
                 >
                   Mark all read
                 </button>
@@ -159,8 +159,8 @@ export function NotificationBell() {
                     key={notif.id}
                     type="button"
                     onClick={() => void handleClick(notif)}
-                    className={`flex w-full gap-3 border-b px-4 py-3 text-left transition-colors hover:bg-gray-50 ${
-                      !notif.isRead ? "bg-blue-50" : ""
+                    className={`flex w-full gap-3 border-b px-4 py-3 text-left transition-colors hover:bg-muted ${
+                      !notif.isRead ? "bg-primary/10" : ""
                     }`}
                   >
                     <span className="mt-0.5 shrink-0 text-xl">
@@ -170,13 +170,13 @@ export function NotificationBell() {
                       <div className="flex items-start justify-between gap-2">
                         <p
                           className={`truncate text-sm font-medium ${
-                            !notif.isRead ? "text-blue-900" : ""
+                            !notif.isRead ? "text-primary" : ""
                           }`}
                         >
                           {notif.title}
                         </p>
                         {!notif.isRead && (
-                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-500" />
+                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
                         )}
                       </div>
                       <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">

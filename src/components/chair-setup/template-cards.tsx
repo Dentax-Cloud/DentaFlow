@@ -41,7 +41,7 @@ export function TemplateCards({
             key={template.id}
             className="overflow-hidden rounded-xl border transition-shadow hover:shadow-md"
           >
-            <div className="flex items-start justify-between bg-gray-50 px-5 py-4">
+            <div className="flex items-start justify-between bg-muted px-5 py-4">
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold">{template.name}</h3>
@@ -101,14 +101,14 @@ export function TemplateCards({
                   </div>
                 ))}
                 {template.items.length > 6 && (
-                  <div className="col-span-2 text-xs text-blue-600">
+                  <div className="col-span-2 text-xs text-primary">
                     +{template.items.length - 6} more items
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t bg-gray-50 px-5 py-3 text-xs text-muted-foreground">
+            <div className="flex items-center justify-between border-t bg-muted px-5 py-3 text-xs text-muted-foreground">
               <span>
                 💰 Est. {currency} {estimatedCost.toFixed(2)} per setup
               </span>

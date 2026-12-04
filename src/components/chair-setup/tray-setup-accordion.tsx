@@ -92,7 +92,7 @@ export function TraySetupAccordion({
         return (
           <div key={chair.id} className="mb-4 overflow-hidden rounded-xl border">
             <div
-              className="flex cursor-pointer items-center justify-between px-5 py-4 hover:bg-gray-50"
+              className="flex cursor-pointer items-center justify-between px-5 py-4 hover:bg-muted"
               onClick={() => toggleChair(chair.id)}
             >
               <div className="flex items-center gap-3">
@@ -150,7 +150,7 @@ export function TraySetupAccordion({
                         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           {config.icon} {config.label}
                           {cat === "EQUIPMENT" && (
-                            <span className="ml-2 font-normal normal-case text-gray-400">
+                            <span className="ml-2 font-normal normal-case text-muted-foreground">
                               (not consumed)
                             </span>
                           )}
@@ -228,7 +228,7 @@ export function TraySetupAccordion({
                   );
                 })}
 
-                <div className="flex items-center justify-between bg-white px-5 py-3 text-sm">
+                <div className="flex items-center justify-between bg-card px-5 py-3 text-sm">
                   <div className="space-y-0.5">
                     <span className="text-muted-foreground">
                       Setup cost:{" "}
@@ -269,7 +269,7 @@ export function TraySetupAccordion({
                   const canMarkReady = sessionOpen && canSetupTray(userRole) && !!onToggleReady;
 
                   return (
-                    <div className="flex items-center justify-between border-t bg-slate-50 px-5 py-3 text-sm">
+                    <div className="flex items-center justify-between border-t bg-muted px-5 py-3 text-sm">
                       <div className="space-y-0.5">
                         {isReady ? (
                           <p className="font-medium text-green-700">

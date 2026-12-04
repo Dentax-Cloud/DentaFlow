@@ -210,7 +210,7 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
                   className={`rounded-lg border-2 p-3 text-left transition-all ${
                     complaint === c.value
                       ? "border-red-500 bg-red-50"
-                      : "border-gray-200 hover:border-gray-300"
+                      : "border-border hover:border-border"
                   }`}
                 >
                   <span className="block text-xl">{c.icon}</span>
@@ -258,7 +258,7 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
               value={painLocation}
               onChange={(e) => setPainLocation(e.target.value)}
               placeholder="e.g. Upper right molar, tooth 16"
-              className="w-full rounded-md border px-3 py-2 text-sm"
+              className="w-full rounded-md border bg-background text-foreground px-3 py-2 text-sm"
             />
           </Card>
 
@@ -272,8 +272,8 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
                   onClick={() => setOnset(value)}
                   className={`rounded-full border px-3 py-1.5 text-sm transition-all ${
                     onset === value
-                      ? "border-blue-500 bg-blue-50 text-blue-700"
-                      : "border-gray-200 hover:border-gray-300"
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border hover:border-border"
                   }`}
                 >
                   {label}
@@ -293,7 +293,7 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
                   className={`rounded-full border px-3 py-1.5 text-sm transition-all ${
                     aggravating.includes(opt)
                       ? "border-orange-500 bg-orange-50 text-orange-700"
-                      : "border-gray-200 hover:border-gray-300"
+                      : "border-border hover:border-border"
                   }`}
                 >
                   {opt}
@@ -313,7 +313,7 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
                   className={`rounded-full border px-3 py-1.5 text-sm transition-all ${
                     relieving.includes(opt)
                       ? "border-green-500 bg-green-50 text-green-700"
-                      : "border-gray-200 hover:border-gray-300"
+                      : "border-border hover:border-border"
                   }`}
                 >
                   {opt}
@@ -331,7 +331,7 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
                   value={allergies}
                   onChange={(e) => setAllergies(e.target.value)}
                   placeholder="e.g. Penicillin, NKDA"
-                  className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border bg-background text-foreground px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -340,7 +340,7 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
                   value={medications}
                   onChange={(e) => setMedications(e.target.value)}
                   placeholder="e.g. Ibuprofen 400mg PRN"
-                  className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border bg-background text-foreground px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -402,7 +402,7 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
                     className={`w-full rounded-lg border p-3 text-left transition-colors ${
                       doctorId === doc.doctorId
                         ? "border-red-500 bg-red-50"
-                        : "hover:bg-gray-50"
+                        : "hover:bg-muted"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -442,7 +442,7 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
                   type="button"
                   onClick={() => setWhen("NOW")}
                   className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium ${
-                    when === "NOW" ? "border-red-500 bg-red-50" : "hover:bg-gray-50"
+                    when === "NOW" ? "border-red-500 bg-red-50" : "hover:bg-muted"
                   }`}
                 >
                   Now
@@ -453,7 +453,7 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
                   className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium ${
                     when === "AFTER_CURRENT"
                       ? "border-red-500 bg-red-50"
-                      : "hover:bg-gray-50"
+                      : "hover:bg-muted"
                   }`}
                 >
                   After current patient
@@ -480,7 +480,7 @@ export function EmergencyIntakeForm({ defaultPatientId, onCreated }: Props) {
               value={priorityReason}
               onChange={(e) => setPriorityReason(e.target.value)}
               rows={2}
-              className="w-full rounded-md border px-3 py-2 text-sm resize-none"
+              className="w-full rounded-md border bg-background text-foreground px-3 py-2 text-sm resize-none"
               placeholder="Why is this an emergency?"
             />
           </Card>

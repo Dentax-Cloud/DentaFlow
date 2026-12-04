@@ -114,7 +114,7 @@ export function BarcodeScanner({
                   muted
                 />
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <div className="h-16 w-48 rounded border-2 border-blue-400 opacity-70" />
+                  <div className="h-16 w-48 rounded border-2 border-primary opacity-70" />
                 </div>
               </div>
               <Button type="button" variant="link" className="h-auto p-0 text-destructive" onClick={stopCamera}>

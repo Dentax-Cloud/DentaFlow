@@ -43,7 +43,7 @@ export function QuickRegisterForm({
   }
 
   return (
-    <div className="bg-gray-50 border rounded-xl p-4 space-y-3">
+    <div className="bg-muted border rounded-xl p-4 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">{title}</h3>
         {onCancel && (
@@ -62,7 +62,7 @@ export function QuickRegisterForm({
           <input
             value={values.firstName}
             onChange={(e) => setField("firstName", e.target.value)}
-            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-lg border bg-background text-foreground px-3 py-2 text-sm"
           />
         </div>
         <div>
@@ -70,7 +70,7 @@ export function QuickRegisterForm({
           <input
             value={values.lastName}
             onChange={(e) => setField("lastName", e.target.value)}
-            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-lg border bg-background text-foreground px-3 py-2 text-sm"
           />
         </div>
       </div>
@@ -80,7 +80,7 @@ export function QuickRegisterForm({
           <input
             value={values.phone}
             onChange={(e) => setField("phone", e.target.value)}
-            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-lg border bg-background text-foreground px-3 py-2 text-sm"
           />
         </div>
         <div>
@@ -89,7 +89,7 @@ export function QuickRegisterForm({
             type="email"
             value={values.email}
             onChange={(e) => setField("email", e.target.value)}
-            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-lg border bg-background text-foreground px-3 py-2 text-sm"
           />
         </div>
       </div>
@@ -99,7 +99,7 @@ export function QuickRegisterForm({
           type="date"
           value={values.dateOfBirth}
           onChange={(e) => setField("dateOfBirth", e.target.value)}
-          className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+          className="mt-1 w-full rounded-lg border bg-background text-foreground px-3 py-2 text-sm"
         />
       </div>
       <button

@@ -172,7 +172,7 @@ export function WalkInPanel() {
                 className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium ${
                   mode === "soonest"
                     ? "border-teal-500 bg-teal-50 text-teal-800"
-                    : "bg-white hover:bg-gray-50"
+                    : "bg-card hover:bg-muted"
                 }`}
               >
                 Soonest available (any doctor)
@@ -183,7 +183,7 @@ export function WalkInPanel() {
                 className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium ${
                   mode === "pick-doctor"
                     ? "border-teal-500 bg-teal-50 text-teal-800"
-                    : "bg-white hover:bg-gray-50"
+                    : "bg-card hover:bg-muted"
                 }`}
               >
                 Pick a specific doctor
@@ -191,7 +191,7 @@ export function WalkInPanel() {
             </div>
 
             {mode === "soonest" && (
-              <div className="rounded-xl border bg-white p-4 space-y-2">
+              <div className="rounded-xl border bg-card p-4 space-y-2">
                 {loadingSlot ? (
                   <p className="text-sm text-muted-foreground">
                     Finding next available slot…
@@ -244,7 +244,7 @@ export function WalkInPanel() {
                       className={`w-full text-left rounded-lg border px-3 py-2 text-sm ${
                         doctor?.doctorId === doc.doctorId
                           ? "border-teal-500 bg-teal-50"
-                          : "bg-white hover:bg-gray-50 disabled:opacity-50"
+                          : "bg-card hover:bg-muted disabled:opacity-50"
                       }`}
                     >
                       <span className="font-medium">{doc.doctorName}</span>
@@ -270,7 +270,7 @@ export function WalkInPanel() {
                           className={`rounded-lg py-2 text-sm font-medium ${
                             selectedTime === slot.time
                               ? "bg-teal-600 text-white"
-                              : "bg-white border hover:bg-teal-50"
+                              : "bg-card border hover:bg-teal-50"
                           }`}
                         >
                           {slot.time}
@@ -287,7 +287,7 @@ export function WalkInPanel() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
-                className="mt-1 w-full rounded-lg border px-3 py-2 text-sm resize-none"
+                className="mt-1 w-full rounded-lg border bg-background text-foreground px-3 py-2 text-sm resize-none"
                 placeholder="Reason for walk-in…"
               />
             </div>

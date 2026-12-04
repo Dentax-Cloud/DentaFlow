@@ -154,8 +154,8 @@ export function CameraCapture({
                   i < captured.length
                     ? "bg-green-500"
                     : i === seriesIndex
-                      ? "bg-blue-500"
-                      : "bg-gray-200"
+                      ? "bg-primary"
+                      : "bg-muted"
                 }`}
               />
             ))}
@@ -174,7 +174,7 @@ export function CameraCapture({
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as PhotoCategory)}
-            className="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border bg-card px-3 py-2 text-sm"
           >
             {(Object.entries(PHOTO_CATEGORY_CONFIG) as [PhotoCategory, (typeof PHOTO_CATEGORY_CONFIG)[PhotoCategory]][]).map(
               ([key, cfg]) => (
@@ -219,9 +219,9 @@ export function CameraCapture({
                 type="button"
                 onClick={handleCapture}
                 disabled={isCapturing}
-                className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white/50 bg-white shadow-lg transition-transform hover:scale-95 disabled:opacity-50"
+                className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white/50 bg-card shadow-lg transition-transform hover:scale-95 disabled:opacity-50"
               >
-                <div className="h-12 w-12 rounded-full border-2 border-gray-300 bg-white" />
+                <div className="h-12 w-12 rounded-full border-2 border-border bg-card" />
               </button>
 
               <Button
@@ -249,7 +249,7 @@ export function CameraCapture({
                 onClick={() => startCamera()}
                 size="lg"
                 type="button"
-                className="bg-white text-black hover:bg-gray-100"
+                className="bg-card text-black hover:bg-muted"
               >
                 📷 Open camera
               </Button>
@@ -266,7 +266,7 @@ export function CameraCapture({
                 <img
                   src={photo.preview}
                   alt={photo.category}
-                  className="h-20 w-20 rounded-lg border-2 border-gray-200 object-cover"
+                  className="h-20 w-20 rounded-lg border-2 border-border object-cover"
                 />
                 <div className="absolute inset-x-0 bottom-0 rounded-b-lg bg-black/60 py-0.5 text-center text-[9px] text-white">
                   {PHOTO_CATEGORY_CONFIG[photo.category].label}

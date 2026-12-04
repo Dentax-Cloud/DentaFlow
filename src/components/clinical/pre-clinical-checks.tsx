@@ -60,9 +60,9 @@ const CHECK_CONFIG = {
   INFO: {
     icon:       Info,
     iconClass:  "text-blue-500",
-    bgClass:    "bg-blue-50 border-blue-200",
-    titleClass: "text-blue-800",
-    bodyClass:  "text-blue-700",
+    bgClass:    "bg-primary/10 border-primary/40",
+    titleClass: "text-primary",
+    bodyClass:  "text-primary",
     label:      "ℹ Information",
     borderLeft: "border-l-4 border-l-blue-400",
   },
@@ -76,7 +76,7 @@ function CheckSkeleton() {
       {[1, 2].map(i => (
         <div
           key={i}
-          className="h-20 bg-gray-100 rounded-xl border"
+          className="h-20 bg-muted rounded-xl border"
         />
       ))}
     </div>
@@ -243,7 +243,7 @@ export function PreClinicalChecks({
       <div className="space-y-3">
         <div className="flex items-center gap-2 text-sm
           text-muted-foreground">
-          <div className="w-4 h-4 border-2 border-blue-500
+          <div className="w-4 h-4 border-2 border-primary
             border-t-transparent rounded-full animate-spin" />
           Checking patient safety profile...
         </div>
@@ -337,7 +337,7 @@ export function PreClinicalChecks({
           )}
           {infos.length > 0 && (
             <span className="text-[10px] font-bold px-2 py-0.5
-              rounded-full bg-blue-100 text-blue-700">
+              rounded-full bg-primary/10 text-primary">
               {infos.length} info
             </span>
           )}
@@ -394,7 +394,7 @@ export function PreClinicalChecks({
           <button
             onClick={onDismiss}
             className="flex-1 py-2 border rounded-lg text-sm
-              text-muted-foreground hover:bg-gray-50
+              text-muted-foreground hover:bg-muted
               transition-colors"
           >
             ← Go back
@@ -408,7 +408,7 @@ export function PreClinicalChecks({
           className={`flex-1 py-2 rounded-lg text-sm font-semibold
             transition-colors ${
             hasUnresolvedBlocks
-              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+              ? "bg-muted text-muted-foreground cursor-not-allowed"
               : canProceedNow
               ? "bg-green-600 text-white hover:bg-green-700"
               : "bg-orange-100 text-orange-700 hover:bg-orange-200"

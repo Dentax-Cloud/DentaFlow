@@ -224,7 +224,7 @@ export function ChairManagePanel({
               {form.equipment.map((tag) => (
                 <span
                   key={tag}
-                  className="flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs"
+                  className="flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs"
                 >
                   {tag}
                   <button

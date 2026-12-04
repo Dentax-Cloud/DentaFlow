@@ -93,8 +93,8 @@ export function ImageUploadForm({
                 onClick={() => setType(key)}
                 className={`rounded-lg border p-2 text-center text-xs transition-all ${
                   type === key
-                    ? "border-blue-500 bg-blue-50 text-blue-700"
-                    : "border-gray-200 hover:border-gray-300"
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border hover:border-border"
                 }`}
               >
                 <span className="block text-lg">{cfg.icon}</span>
@@ -126,7 +126,7 @@ export function ImageUploadForm({
             type="date"
             value={takenAt}
             onChange={(e) => setTakenAt(e.target.value)}
-            className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border bg-background text-foreground px-3 py-2 text-sm"
           />
         </div>
         <div>
@@ -134,7 +134,7 @@ export function ImageUploadForm({
           <select
             value={quadrant}
             onChange={(e) => setQuadrant(e.target.value)}
-            className="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border bg-card px-3 py-2 text-sm"
           >
             <option value="">All / Full mouth</option>
             <option value="UL">Upper Left</option>
@@ -149,7 +149,7 @@ export function ImageUploadForm({
             value={toothNumbers}
             onChange={(e) => setToothNumbers(e.target.value)}
             placeholder="e.g. 16, 17"
-            className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border bg-background text-foreground px-3 py-2 text-sm"
           />
         </div>
         <div>
@@ -158,15 +158,15 @@ export function ImageUploadForm({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="e.g. Pre-op periapical"
-            className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border bg-background text-foreground px-3 py-2 text-sm"
           />
         </div>
       </div>
 
       {busy && (
-        <div className="h-2 w-full rounded-full bg-gray-200">
+        <div className="h-2 w-full rounded-full bg-muted">
           <div
-            className="h-2 rounded-full bg-blue-500 transition-all"
+            className="h-2 rounded-full bg-primary transition-all"
             style={{ width: `${progress}%` }}
           />
         </div>

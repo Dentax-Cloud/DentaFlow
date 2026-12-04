@@ -276,7 +276,7 @@ export function TraySetupModal({
                       return (
                         <div
                           key={item.inventoryItemId}
-                          className="flex items-center justify-between gap-2 rounded border bg-white p-2 text-sm"
+                          className="flex items-center justify-between gap-2 rounded border bg-card p-2 text-sm"
                         >
                           <div>
                             <p className={lowStock ? "font-medium text-red-600" : "font-medium"}>

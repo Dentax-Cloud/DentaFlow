@@ -52,7 +52,7 @@ export function AppointmentScheduleTable({ chairs, appointments }: Props) {
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b bg-gray-50">
+          <tr className="border-b bg-muted">
             <th className="px-4 py-3 text-left font-semibold">Chair</th>
             <th className="px-4 py-3 text-left font-semibold">Time</th>
             <th className="px-4 py-3 text-left font-semibold">Doctor</th>
@@ -66,7 +66,7 @@ export function AppointmentScheduleTable({ chairs, appointments }: Props) {
               a.startTime.localeCompare(b.startTime),
             );
             return rows.map((appt, i) => (
-              <tr key={appt.id} className="border-b hover:bg-gray-50">
+              <tr key={appt.id} className="border-b hover:bg-muted">
                 <td className="px-4 py-3">
                   {i === 0 ? (
                     <div className="flex items-center gap-2">
@@ -90,7 +90,7 @@ export function AppointmentScheduleTable({ chairs, appointments }: Props) {
                 </td>
                 <td className="px-4 py-3 text-xs">{appt.patientName}</td>
                 <td className="px-4 py-3">
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs">
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
                     {appt.status}
                   </span>
                 </td>

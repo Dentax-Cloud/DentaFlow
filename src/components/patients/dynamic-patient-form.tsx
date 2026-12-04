@@ -59,9 +59,9 @@ export function DynamicPatientForm({
     const commonProps = {
       id: field.key,
       disabled: readOnly,
-      className: `mt-1 w-full rounded-md border px-3 py-2 text-sm ${
-        readOnly ? "bg-gray-50" : "bg-white"
-      } ${field.isCustom ? "border-blue-200" : ""}`,
+      className: `mt-1 w-full rounded-md border px-3 py-2 text-sm text-foreground ${
+        readOnly ? "bg-muted" : "bg-background"
+      } ${field.isCustom ? "border-primary/40" : ""}`,
     };
 
     const opts =
@@ -154,7 +154,7 @@ export function DynamicPatientForm({
                     })()}
                     {field.mandatory && <span className="text-xs text-red-500">*</span>}
                     {field.isCustom && (
-                      <span className="rounded border border-blue-200 px-1 text-[10px] text-blue-400">
+                      <span className="rounded border border-primary/40 px-1 text-[10px] text-blue-400">
                         custom
                       </span>
                     )}

@@ -21,7 +21,7 @@ export function gateStatusTone(status: GateChipStatus): string {
     case "overridden":
       return "bg-violet-50 text-violet-900 ring-violet-200";
     default:
-      return "bg-slate-50 text-slate-700 ring-slate-200";
+      return "bg-muted text-foreground ring-border";
   }
 }
 

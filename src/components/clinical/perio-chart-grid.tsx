@@ -107,7 +107,7 @@ export function PerioChartGrid({
               disabled={readOnly}
               onClick={() => updateMeasurement(toothNumber, "buccalBleeding", i, !b)}
               className={`flex h-3.5 w-3.5 items-center justify-center rounded-sm border text-[8px] ${
-                b ? "border-red-500 bg-red-500 text-white" : "border-gray-300"
+                b ? "border-red-500 bg-red-500 text-white" : "border-border"
               }`}
               title="Bleeding on probing"
             >
@@ -139,7 +139,7 @@ export function PerioChartGrid({
           ))}
         </div>
 
-        <div className="my-0.5 flex h-8 w-10 items-center justify-center rounded border-2 border-gray-400 bg-white text-[9px] font-medium text-gray-500">
+        <div className="my-0.5 flex h-8 w-10 items-center justify-center rounded border-2 border-border bg-card text-[9px] font-medium text-muted-foreground">
           {toothNumber}
         </div>
 
@@ -174,7 +174,7 @@ export function PerioChartGrid({
               disabled={readOnly}
               onClick={() => updateMeasurement(toothNumber, "lingualBleeding", i, !b)}
               className={`flex h-3.5 w-3.5 items-center justify-center rounded-sm border text-[8px] ${
-                b ? "border-red-500 bg-red-500 text-white" : "border-gray-300"
+                b ? "border-red-500 bg-red-500 text-white" : "border-border"
               }`}
             >
               {b ? "•" : ""}
@@ -186,7 +186,7 @@ export function PerioChartGrid({
           value={m.mobility}
           disabled={readOnly}
           onChange={(e) => updateSimple(toothNumber, "mobility", parseInt(e.target.value, 10))}
-          className="mt-1 w-[46px] rounded border border-gray-200 text-center text-[9px]"
+          className="mt-1 w-[46px] rounded border border-border bg-background text-foreground text-center text-[9px]"
         >
           {[0, 1, 2, 3].map((v) => (
             <option key={v} value={v}>
@@ -199,7 +199,7 @@ export function PerioChartGrid({
           value={m.furcation}
           disabled={readOnly}
           onChange={(e) => updateSimple(toothNumber, "furcation", parseInt(e.target.value, 10))}
-          className="mt-0.5 w-[46px] rounded border border-gray-200 text-center text-[9px]"
+          className="mt-0.5 w-[46px] rounded border border-border bg-background text-foreground text-center text-[9px]"
         >
           {[0, 1, 2, 3].map((v) => (
             <option key={v} value={v}>
@@ -232,7 +232,7 @@ export function PerioChartGrid({
         <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
           Upper arch
         </p>
-        <div className="flex gap-1 rounded-lg border border-gray-100 bg-gray-50 p-2 dark:bg-muted/30">
+        <div className="flex gap-1 rounded-lg border border-gray-100 bg-muted p-2 dark:bg-muted/30">
           {UPPER_TEETH.map((n) => renderToothColumn(n))}
         </div>
       </div>
@@ -241,7 +241,7 @@ export function PerioChartGrid({
         <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
           Lower arch
         </p>
-        <div className="flex gap-1 rounded-lg border border-gray-100 bg-gray-50 p-2 dark:bg-muted/30">
+        <div className="flex gap-1 rounded-lg border border-gray-100 bg-muted p-2 dark:bg-muted/30">
           {LOWER_TEETH.map((n) => renderToothColumn(n))}
         </div>
       </div>

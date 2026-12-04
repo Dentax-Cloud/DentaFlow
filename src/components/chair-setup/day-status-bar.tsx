@@ -41,7 +41,7 @@ export function DayStatusBar({
   return (
     <div
       className={`sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b px-6 py-3 ${
-        isOpen ? "border-green-200 bg-green-50" : "border-gray-200 bg-gray-50"
+        isOpen ? "border-green-200 bg-green-50" : "border-border bg-muted"
       }`}
     >
       <div className="flex items-center gap-3">
@@ -72,13 +72,13 @@ export function DayStatusBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full border bg-white px-3 py-1 text-xs">
+        <span className="rounded-full border bg-card px-3 py-1 text-xs">
           🟢 {readyCount} Ready
         </span>
-        <span className="rounded-full border bg-white px-3 py-1 text-xs">
+        <span className="rounded-full border bg-card px-3 py-1 text-xs">
           🔵 {inUseCount} In use
         </span>
-        <span className="rounded-full border bg-white px-3 py-1 text-xs">
+        <span className="rounded-full border bg-card px-3 py-1 text-xs">
           🟡 {notSetupCount} Not set up
         </span>
 

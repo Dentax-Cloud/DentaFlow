@@ -87,7 +87,7 @@ export function CasePresentationBuilder({
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border bg-background text-foreground px-3 py-2 text-sm"
           />
         </div>
         <div>
@@ -97,7 +97,7 @@ export function CasePresentationBuilder({
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
             placeholder="Treatment overview, goals, or notes for the patient..."
-            className="mt-1 w-full resize-none rounded-md border px-3 py-2 text-sm"
+            className="mt-1 w-full resize-none rounded-md border bg-background text-foreground px-3 py-2 text-sm"
           />
         </div>
       </div>
@@ -122,14 +122,14 @@ export function CasePresentationBuilder({
                   onClick={() => toggleImage(img.id)}
                   className={`relative aspect-square overflow-hidden rounded-lg border-2 transition-all ${
                     isSelected
-                      ? "border-blue-500 ring-2 ring-blue-300"
-                      : "border-transparent hover:border-gray-300"
+                      ? "border-primary ring-2 ring-blue-300"
+                      : "border-transparent hover:border-border"
                   }`}
                 >
                   <img src={img.url} alt="" className="h-full w-full object-cover" />
                   {isSelected && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-blue-500/20">
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-500 text-xs font-bold text-white">
+                    <div className="absolute inset-0 flex items-center justify-center bg-primary/20">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
                         {selectedIds.indexOf(img.id) + 1}
                       </div>
                     </div>

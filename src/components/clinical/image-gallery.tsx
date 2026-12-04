@@ -130,7 +130,7 @@ export function ImageGallery({ images, compareMode, canDelete = true }: Props) {
             type="button"
             onClick={() => setFilter(t)}
             className={`rounded-full px-3 py-1 text-sm transition-colors ${
-              filter === t ? "bg-blue-600 text-white" : "bg-muted hover:bg-muted/80"
+              filter === t ? "bg-primary text-white" : "bg-muted hover:bg-muted/80"
             }`}
           >
             {t === "ALL" ? "All" : (IMAGE_TYPE_CONFIG[t as ImageType]?.label ?? t)}
@@ -142,7 +142,7 @@ export function ImageGallery({ images, compareMode, canDelete = true }: Props) {
       </div>
 
       {compareMode && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
+        <div className="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm text-primary">
           Select 2 images to compare side-by-side
           {compareIds.length > 0 && (
             <span className="ml-2 font-medium">({compareIds.length}/2 selected)</span>
@@ -170,8 +170,8 @@ export function ImageGallery({ images, compareMode, canDelete = true }: Props) {
                 tabIndex={0}
                 className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
                   isSelected
-                    ? "border-blue-500 ring-2 ring-blue-300"
-                    : "border-transparent hover:border-gray-300"
+                    ? "border-primary ring-2 ring-blue-300"
+                    : "border-transparent hover:border-border"
                 }`}
                 onClick={() => {
                   if (compareMode) toggleCompare(img.id);
@@ -221,7 +221,7 @@ export function ImageGallery({ images, compareMode, canDelete = true }: Props) {
                 </button>
                 ) : null}
                 {annCount > 0 && (
-                  <div className="absolute left-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-xs text-white">
+                  <div className="absolute left-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs text-white">
                     {annCount}
                   </div>
                 )}

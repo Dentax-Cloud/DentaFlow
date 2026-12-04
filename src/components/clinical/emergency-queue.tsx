@@ -182,7 +182,7 @@ export function EmergencyQueue({ intakes, canWrite = true, selectedIntakeId }: P
                       className={`rounded border px-2 py-1 text-xs font-medium transition-all ${
                         intake.triageLevel === level
                           ? `${cfg.bgColor} ${cfg.color} border-current`
-                          : "border-gray-200 hover:border-gray-300"
+                          : "border-border hover:border-border"
                       }`}
                     >
                       {cfg.label}
@@ -230,7 +230,7 @@ export function EmergencyQueue({ intakes, canWrite = true, selectedIntakeId }: P
                   }))
                 }
                 rows={4}
-                className="w-full resize-none rounded-md border px-3 py-2 text-sm"
+                className="w-full resize-none rounded-md border bg-background text-foreground px-3 py-2 text-sm"
                 placeholder="Clinical notes..."
               />
               ) : intake.clinicalNote ? (
@@ -312,7 +312,7 @@ export function EmergencyQueue({ intakes, canWrite = true, selectedIntakeId }: P
           <p className="text-xs text-muted-foreground">Waiting</p>
         </Card>
         <Card className="p-3 text-center">
-          <p className="text-2xl font-bold text-blue-600">{inProgress.length}</p>
+          <p className="text-2xl font-bold text-primary">{inProgress.length}</p>
           <p className="text-xs text-muted-foreground">In progress</p>
         </Card>
         <Card className="p-3 text-center">
