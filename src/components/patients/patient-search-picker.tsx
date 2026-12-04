@@ -110,7 +110,7 @@ export function PatientSearchPicker({
               value={patientSearch}
               onChange={(e) => setPatientSearch(e.target.value)}
               placeholder="Search by name, phone, or patient ID..."
-              className="w-full pl-9 pr-4 py-3 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-9 pr-4 py-3 rounded-lg border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
 
@@ -125,7 +125,7 @@ export function PatientSearchPicker({
                     setPatientSearch(`${p.firstName} ${p.lastName}`);
                     setPatientResults([]);
                   }}
-                  className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b last:border-0 transition-colors"
+                  className="w-full text-left px-4 py-3 hover:bg-accent border-b last:border-0 transition-colors"
                 >
                   <p className="font-medium text-sm">
                     {p.firstName} {p.lastName}
@@ -153,7 +153,7 @@ export function PatientSearchPicker({
                     setQuickReg((prev) => ({ ...prev, phone: patientSearch }));
                   }
                 }}
-                className="text-sm text-blue-600 hover:underline"
+                className="text-sm text-primary hover:underline"
               >
                 Patient not found? Register new patient
               </button>
@@ -171,9 +171,9 @@ export function PatientSearchPicker({
       )}
 
       {selected && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+        <div className="bg-primary/10 border border-primary/20 rounded-xl p-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
+            <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-bold text-sm">
               {selected.firstName[0]}
               {selected.lastName[0]}
             </div>
