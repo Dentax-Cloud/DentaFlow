@@ -36,6 +36,7 @@ import {
 import { TenantStatusBadge } from "@/components/super-admin/tenant-status-badge";
 import { DeleteTenantAccountButton } from "@/components/super-admin/delete-tenant-account-button";
 import { TenantPlanQuickSelect } from "@/components/super-admin/tenant-plan-quick-select";
+import { ResetOwnerPasswordButton } from "@/components/super-admin/reset-owner-password-button";
 import type { TenantListItem } from "@/lib/super-admin/queries";
 import {
   approveTenantAction,
@@ -47,6 +48,9 @@ import {
 import { SUBSCRIPTION_PLAN_VALUES, type SubscriptionPlan } from "@/lib/subscription/plan-types";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { STATUS_ORDER } from "@/lib/super-admin/chart-colors";
+import { getClinicTypeLabel, isSoloClinic } from "@/lib/clinic-type";
+
+type ClinicTypeFilter = "ALL" | "SOLO" | "ENTERPRISE";
 
 const SUBSCRIPTION_STATUS_VALUES: SubscriptionStatus[] = [
   "ACTIVE",
@@ -140,6 +144,7 @@ function TenantRowActions({ tenant }: { tenant: TenantListItem }) {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      <ResetOwnerPasswordButton tenantId={tenant.id} tenantName={tenant.name} size="icon" label="" />
       <DeleteTenantAccountButton
         tenantId={tenant.id}
         tenantName={tenant.name}
@@ -181,6 +186,29 @@ const columns: ColumnDef<TenantListItem>[] = [
     sortingFn: (a, b) =>
       STATUS_ORDER.indexOf(a.original.status) - STATUS_ORDER.indexOf(b.original.status),
     cell: ({ row }) => <TenantStatusBadge status={row.original.status} />,
+  },
+  {
+    id: "clinicType",
+    accessorKey: "clinicType",
+    header: "Type",
+    sortingFn: (a, b) =>
+      getClinicTypeLabel(a.original.clinicType).localeCompare(
+        getClinicTypeLabel(b.original.clinicType),
+      ),
+    cell: ({ row }) => {
+      const label = getClinicTypeLabel(row.original.clinicType);
+      return (
+        <span
+          className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
+            label === "Solo"
+              ? "border-amber-400/30 bg-amber-400/10 text-amber-300"
+              : "border-sky-400/30 bg-sky-400/10 text-sky-300"
+          }`}
+        >
+          {label}
+        </span>
+      );
+    },
   },
   {
     accessorKey: "country",
@@ -258,6 +286,7 @@ export function TenantDataTable({
   const [statusFilter, setStatusFilter] = useState<TenantStatus | "ALL">(initialStatusFilter);
   const [planFilter, setPlanFilter] = useState<SubscriptionPlan | "ALL">("ALL");
   const [subStatusFilter, setSubStatusFilter] = useState<SubscriptionStatus | "ALL">("ALL");
+  const [typeFilter, setTypeFilter] = useState<ClinicTypeFilter>("ALL");
   const [countryFilter, setCountryFilter] = useState<string>("ALL");
   const [sorting, setSorting] = useState<SortingState>([{ id: "createdAt", desc: true }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
@@ -289,16 +318,22 @@ export function TenantDataTable({
       if (statusFilter !== "ALL" && t.status !== statusFilter) return false;
       if (planFilter !== "ALL" && t.subscriptionPlan !== planFilter) return false;
       if (subStatusFilter !== "ALL" && t.subscriptionStatus !== subStatusFilter) return false;
+      if (typeFilter !== "ALL") {
+        const solo = isSoloClinic(t.clinicType);
+        if (typeFilter === "SOLO" && !solo) return false;
+        if (typeFilter === "ENTERPRISE" && solo) return false;
+      }
       if (countryFilter !== "ALL" && t.country !== countryFilter) return false;
       return true;
     });
-  }, [searched, statusFilter, planFilter, subStatusFilter, countryFilter]);
+  }, [searched, statusFilter, planFilter, subStatusFilter, typeFilter, countryFilter]);
 
   const hasActiveFilters =
     search.trim() !== "" ||
     statusFilter !== "ALL" ||
     planFilter !== "ALL" ||
     subStatusFilter !== "ALL" ||
+    typeFilter !== "ALL" ||
     countryFilter !== "ALL";
 
   function clearFilters() {
@@ -306,6 +341,7 @@ export function TenantDataTable({
     setStatusFilter("ALL");
     setPlanFilter("ALL");
     setSubStatusFilter("ALL");
+    setTypeFilter("ALL");
     setCountryFilter("ALL");
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
@@ -394,6 +430,15 @@ export function TenantDataTable({
           ))}
         </select>
         <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value as ClinicTypeFilter)}
+          className={selectClass}
+        >
+          <option value="ALL">All types</option>
+          <option value="SOLO">Solo</option>
+          <option value="ENTERPRISE">Enterprise</option>
+        </select>
+        <select
           value={countryFilter}
           onChange={(e) => setCountryFilter(e.target.value)}
           className={selectClass}
@@ -417,7 +462,7 @@ export function TenantDataTable({
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-white/10">
-        <table className="w-full min-w-[1040px] text-sm">
+        <table className="w-full min-w-[1120px] text-sm">
           <thead className="bg-white/5 text-left text-zinc-400">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>

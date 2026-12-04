@@ -7,11 +7,14 @@ import {
   SubscriptionPlan,
   SubscriptionStatus,
   TenantStatus,
+  UserRole,
 } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { isSubscriptionPlan } from "@/lib/subscription/plan-types";
 import { db } from "@/lib/db";
 import { sendMail, sendWelcomeEmail } from "@/lib/mail";
+import bcrypt from "bcryptjs";
+import { generateSecurePassword } from "@/lib/auth/generate-password";
 
 export async function updateTenantPlan(
   tenantId: string,
@@ -260,4 +263,84 @@ export async function rejectTenantAction(
   }
 
   revalidatePath("/superadmin/tenants");
+}
+
+/**
+ * Generates a new temporary password for a tenant's OWNER account, updates
+ * the credential, logs the action (never the password itself), emails the
+ * new password to the owner's registered address, and hands the plaintext
+ * password back to the caller once so the superadmin can also copy/relay it
+ * directly (e.g. if the clinic's email isn't reachable yet). Nothing else
+ * ever reads or stores this value — it isn't logged or persisted anywhere
+ * but the hash.
+ */
+export async function resetTenantOwnerPasswordAction(
+  tenantId: string,
+): Promise<{ email: string; password: string; emailSent: boolean }> {
+  const superAdminId = await requireSuperAdmin();
+
+  const [tenant, ownerStaff] = await Promise.all([
+    db.tenant.findUnique({ where: { id: tenantId }, select: { name: true } }),
+    db.staffMember.findFirst({
+      where: { tenantId, role: UserRole.OWNER, deletedAt: null },
+      select: { email: true, authUserId: true },
+    }),
+  ]);
+
+  if (!tenant) throw new Error("TENANT_NOT_FOUND");
+  if (!ownerStaff?.authUserId) throw new Error("NO_OWNER_ACCOUNT");
+
+  const newPassword = generateSecurePassword();
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+
+  await db.auth_users.update({
+    where: { id: ownerStaff.authUserId },
+    data: { passwordHash },
+  });
+
+  await db.auditLog
+    .create({
+      data: {
+        tenantId,
+        action: "UPDATE",
+        entity: "auth_users",
+        entityId: ownerStaff.authUserId,
+        metadata: {
+          type: "OWNER_PASSWORD_RESET",
+          resetBySuperAdminId: superAdminId,
+          ownerEmail: ownerStaff.email,
+        },
+      },
+    })
+    .catch(() => null);
+
+  const baseUrl =
+    process.env.NEXTAUTH_URL?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    "http://localhost:3000";
+
+  let emailSent = false;
+  try {
+    await sendMail({
+      to: ownerStaff.email,
+      subject: `Your DentaFlow password has been reset — ${tenant.name}`,
+      text: `Hello,
+
+A DentaFlow platform administrator has reset the password for your account (${ownerStaff.email}) on ${tenant.name}.
+
+New temporary password: ${newPassword}
+
+Log in and change this password as soon as possible: ${baseUrl}/login
+
+If you did not expect this change, contact support immediately: support@dentaflow.io`,
+    });
+    emailSent = true;
+  } catch (err) {
+    console.error("[resetTenantOwnerPassword] email failed:", err);
+  }
+
+  revalidatePath("/superadmin/tenants");
+  revalidatePath(`/superadmin/tenants/${tenantId}`);
+
+  return { email: ownerStaff.email, password: newPassword, emailSent };
 }

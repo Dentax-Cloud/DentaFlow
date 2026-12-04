@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getServerAuthSession } from "@/lib/auth";
+import { SuperadminAccountMenu } from "@/components/super-admin/superadmin-account-menu";
 
 export default async function SuperadminLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerAuthSession();
@@ -10,7 +11,7 @@ export default async function SuperadminLayout({ children }: { children: React.R
       <header className="border-b border-white/10 px-6 py-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-lg font-semibold">Platform Superadmin</h1>
-          <nav className="flex gap-4 text-sm">
+          <nav className="flex flex-wrap items-center gap-4 text-sm">
             <a href="/superadmin" className="text-zinc-400 hover:text-white">
               Overview
             </a>
@@ -23,6 +24,7 @@ export default async function SuperadminLayout({ children }: { children: React.R
             <a href="/dashboard" className="text-sky-400 hover:text-sky-300">
               Back to app
             </a>
+            <SuperadminAccountMenu email={session.user.email} />
           </nav>
         </div>
       </header>

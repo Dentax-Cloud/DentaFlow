@@ -29,6 +29,8 @@ import {
   suspendTenantAction,
 } from "@/app/superadmin/tenants/actions";
 import { DeleteTenantAccountButton } from "@/components/super-admin/delete-tenant-account-button";
+import { ResetOwnerPasswordButton } from "@/components/super-admin/reset-owner-password-button";
+import { getClinicTypeLabel } from "@/lib/clinic-type";
 
 type OwnerInfo = {
   name: string;
@@ -148,6 +150,7 @@ export function TenantDetailView({
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
             <TenantStatusBadge status={tenant.status} />
+            <Badge variant="outline">{getClinicTypeLabel(tenant.clinicType)}</Badge>
             <Badge variant="outline">{tenant.subscriptionPlan}</Badge>
             <SubscriptionStatusBadge status={tenant.subscriptionStatus} />
             {accessBlocked && (
@@ -192,10 +195,13 @@ export function TenantDetailView({
         description="Inferred from Owner account — dedicated primary contact fields coming in a future phase."
       >
         {owner ? (
-          <div className="grid gap-4 sm:grid-cols-3">
-            <DetailField label="Name" value={owner.name} />
-            <DetailField label="Email" value={owner.email} />
-            <DetailField label="Joined" value={formatDate(owner.joinedAt)} />
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <DetailField label="Name" value={owner.name} />
+              <DetailField label="Email" value={owner.email} />
+              <DetailField label="Joined" value={formatDate(owner.joinedAt)} />
+            </div>
+            <ResetOwnerPasswordButton tenantId={tenant.id} tenantName={tenant.name} />
           </div>
         ) : (
           <p className="text-sm text-zinc-500">{NOT_PROVIDED}</p>

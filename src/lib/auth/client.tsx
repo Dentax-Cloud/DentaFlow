@@ -3,7 +3,7 @@
 import { useSession, signOut, signIn } from "next-auth/react";
 import type { ReactNode } from "react";
 
-export { signIn };
+export { signIn, signOut };
 
 export function useAuth() {
   const { data: session, status } = useSession();
