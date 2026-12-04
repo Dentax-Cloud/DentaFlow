@@ -31,8 +31,8 @@ export function ChairPrepClient({
   return (
     <main className="mx-auto max-w-5xl space-y-4 p-4">
       <header>
-        <h1 className="text-2xl font-semibold text-slate-900">Chair prep</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold text-foreground">Chair prep</h1>
+        <p className="text-sm text-muted-foreground">
           Schedule-driven materials checklist for {clinicDate}
         </p>
       </header>
@@ -48,18 +48,18 @@ export function ChairPrepClient({
           return (
             <section
               key={chair.id}
-              className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+              className="rounded-lg border border-border bg-card p-4 shadow-sm"
               aria-labelledby={`chair-${chair.id}-title`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2
                     id={`chair-${chair.id}-title`}
-                    className="font-medium text-slate-900"
+                    className="font-medium text-foreground"
                   >
                     {chair.name} · {chair.number}
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     {chair.trayTemplateName
                       ? `Tray: ${chair.trayTemplateName}`
                       : "No tray template"}
@@ -67,7 +67,7 @@ export function ChairPrepClient({
                 </div>
                 <label
                   htmlFor={checkboxId}
-                  className="flex min-h-10 items-center gap-2 text-sm text-slate-800"
+                  className="flex min-h-10 items-center gap-2 text-sm text-foreground"
                 >
                   <input
                     id={checkboxId}
@@ -109,21 +109,21 @@ export function ChairPrepClient({
                 </label>
               </div>
               {chair.checklist.length ? (
-                <ul className="mt-3 space-y-1 text-sm text-slate-800">
+                <ul className="mt-3 space-y-1 text-sm text-foreground">
                   {chair.checklist.map((item) => (
                     <li
                       key={item.inventoryItemId}
                       className="flex justify-between gap-2"
                     >
                       <span>{item.itemName}</span>
-                      <span className="tabular-nums text-slate-600">
+                      <span className="tabular-nums text-muted-foreground">
                         {item.quantity} {item.unit}
                       </span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-3 text-sm text-slate-500">
+                <p className="mt-3 text-sm text-muted-foreground">
                   No BOM materials scheduled for this chair.
                 </p>
               )}

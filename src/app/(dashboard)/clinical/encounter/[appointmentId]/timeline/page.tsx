@@ -28,11 +28,11 @@ export default async function ChairsideTimelinePage({
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.14em] text-slate-500">
+          <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
             Module 6 · preview
           </p>
-          <h1 className="mt-1 font-serif text-3xl text-slate-900">Chairside timeline</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="mt-1 font-serif text-3xl text-foreground">Chairside timeline</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Read-only view of encounter progression
             {data.encounter.source === "compat" ? " (projected from existing chairside data)" : ""}.
           </p>

@@ -113,7 +113,7 @@ type Props = {
 // ── Category colors ───────────────────────────────────────────
 
 const CATEGORY_COLORS: Record<string, string> = {
-  DIAGNOSTIC:    "bg-blue-100 text-blue-700",
+  DIAGNOSTIC:    "bg-primary/10 text-primary",
   PREVENTIVE:    "bg-green-100 text-green-700",
   RESTORATIVE:   "bg-yellow-100 text-yellow-700",
   ENDODONTICS:   "bg-purple-100 text-purple-700",
@@ -126,7 +126,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   PAEDIATRIC:    "bg-cyan-100 text-cyan-700",
   EMERGENCY:     "bg-red-100 text-red-700",
   ANAESTHESIA:   "bg-gray-100 text-gray-700",
-  APPLIANCES:    "bg-slate-100 text-slate-700",
+  APPLIANCES:    "bg-muted text-foreground",
 }
 
 // ── Edit pricing panel ────────────────────────────────────────
@@ -207,7 +207,7 @@ function EditPricingPanel({
       />
 
       {/* Panel */}
-      <div className="relative bg-white rounded-xl shadow-2xl
+      <div className="relative bg-card rounded-xl shadow-2xl
         w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
 
         {/* Header */}
@@ -228,8 +228,8 @@ function EditPricingPanel({
         <div className="px-6 py-4 space-y-5">
 
           {/* Pricing notice */}
-          <div className="bg-blue-50 border border-blue-200
-            rounded-lg p-3 text-xs text-blue-700">
+          <div className="bg-primary/10 border border-primary/40
+            rounded-lg p-3 text-xs text-primary">
             💡 Set your clinic&apos;s fees for this procedure.
             DentaFlow does not impose or suggest any prices.
           </div>
@@ -729,7 +729,7 @@ export default function ProcedureCatalogClient({
             className={`flex items-center gap-2 px-4 py-2.5 text-sm
               font-medium border-b-2 transition-colors ${
               activeTab === tab.key
-                ? "border-blue-600 text-blue-600"
+                ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -738,7 +738,7 @@ export default function ProcedureCatalogClient({
             <span className={`text-xs px-1.5 py-0.5 rounded-full
               font-semibold ${
               activeTab === tab.key
-                ? "bg-blue-100 text-blue-700"
+                ? "bg-primary/10 text-primary"
                 : "bg-gray-100 text-gray-600"
             }`}>
               {tab.badge}
@@ -772,7 +772,7 @@ export default function ProcedureCatalogClient({
               <select
                 value={filterCategory}
                 onChange={e => setFilterCategory(e.target.value)}
-                className="rounded-lg border px-3 py-2 text-sm bg-white"
+                className="rounded-lg border px-3 py-2 text-sm bg-card"
               >
                 <option value="ALL">All categories</option>
                 {categories.map(c => (
@@ -788,7 +788,7 @@ export default function ProcedureCatalogClient({
                     e.target.value as "ALL" | "PRICED" | "UNPRICED",
                   )
                 }
-                className="rounded-lg border px-3 py-2 text-sm bg-white"
+                className="rounded-lg border px-3 py-2 text-sm bg-card"
               >
                 <option value="ALL">All statuses</option>
                 <option value="PRICED">Priced only</option>
@@ -929,8 +929,8 @@ export default function ProcedureCatalogClient({
                               <div className="flex gap-1 mt-0.5">
                                 {proc.isFromGPMR && (
                                   <span className="text-[10px]
-                                    bg-blue-50 text-blue-600
-                                    border border-blue-200
+                                    bg-primary/10 text-primary
+                                    border border-primary/40
                                     px-1 rounded">
                                     GPMR
                                   </span>
@@ -1045,12 +1045,12 @@ export default function ProcedureCatalogClient({
         <div className="space-y-4">
 
           {/* Info banner */}
-          <div className="bg-blue-50 border border-blue-200
+          <div className="bg-primary/10 border border-primary/40
             rounded-xl p-4">
-            <p className="text-sm font-semibold text-blue-800">
+            <p className="text-sm font-semibold text-primary">
               🌐 Global Procedure Library
             </p>
-            <p className="text-xs text-blue-700 mt-1">
+            <p className="text-xs text-primary mt-1">
               {gpmrTotal} procedures available globally.{" "}
               {availableGPMR.length} not yet imported
               for your clinic.
@@ -1079,7 +1079,7 @@ export default function ProcedureCatalogClient({
                 value={importCategory}
                 onChange={e => setImportCategory(e.target.value)}
                 className="rounded-lg border px-3 py-2 text-sm
-                  bg-white"
+                  bg-card"
               >
                 <option value="ALL">All categories</option>
                 {gpmrCategories.map(c => (
@@ -1110,7 +1110,7 @@ export default function ProcedureCatalogClient({
                     new Set(filteredGPMR.map(g => g.id))
                   )
                 }
-                className="text-blue-600 hover:underline"
+                className="text-primary hover:underline"
               >
                 Select all ({filteredGPMR.length})
               </button>
@@ -1169,7 +1169,7 @@ export default function ProcedureCatalogClient({
                       className={`border-b last:border-0
                         hover:bg-gray-50 cursor-pointer ${
                         selectedGPMR.has(g.id)
-                          ? "bg-blue-50"
+                          ? "bg-primary/10"
                           : ""
                       }`}
                       onClick={() =>
@@ -1370,7 +1370,7 @@ export default function ProcedureCatalogClient({
             className="absolute inset-0 bg-black/30"
             onClick={() => setShowAddCustom(false)}
           />
-          <div className="relative bg-white rounded-xl shadow-2xl
+          <div className="relative bg-card rounded-xl shadow-2xl
             w-full max-w-md mx-4 p-6 space-y-4">
             <h2 className="font-bold text-lg">Add Custom Procedure</h2>
             <p className="text-xs text-muted-foreground">
@@ -1405,7 +1405,7 @@ export default function ProcedureCatalogClient({
                     )
                   }
                   className="mt-1 w-full rounded-lg border px-3 py-2
-                    text-sm bg-white"
+                    text-sm bg-card"
                 >
                   {[
                     "DIAGNOSTIC","PREVENTIVE","RESTORATIVE",
@@ -1590,7 +1590,7 @@ export default function ProcedureCatalogClient({
             className="absolute inset-0 bg-black/30"
             onClick={() => setShowAddBundle(false)}
           />
-          <div className="relative bg-white rounded-xl shadow-2xl
+          <div className="relative bg-card rounded-xl shadow-2xl
             w-full max-w-lg mx-4 p-6 space-y-4 max-h-[90vh]
             overflow-y-auto">
             <h2 className="font-bold text-lg">Create Bundle</h2>
@@ -1691,7 +1691,7 @@ export default function ProcedureCatalogClient({
                       text-sm cursor-pointer hover:bg-gray-50
                       border-b last:border-0 ${
                       bundleForm.selectedProcedures.includes(proc.id)
-                        ? "bg-blue-50"
+                        ? "bg-primary/10"
                         : ""
                     }`}
                   >

@@ -888,7 +888,7 @@ export default function CustomizationClient(props: Props) {
           </ul>
           <button
             type="button"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"
+            className="rounded-lg bg-primary px-4 py-2 text-sm text-white"
             onClick={() =>
               startTransition(async () => {
                 await createCustomField({
@@ -924,7 +924,7 @@ export default function CustomizationClient(props: Props) {
           </ul>
           <button
             type="button"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"
+            className="rounded-lg bg-primary px-4 py-2 text-sm text-white"
             onClick={() =>
               startTransition(async () => {
                 await addPaymentMethod({ name: "Cheque", type: "OTHER" });
@@ -952,7 +952,7 @@ export default function CustomizationClient(props: Props) {
           </ul>
           <button
             type="button"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"
+            className="rounded-lg bg-primary px-4 py-2 text-sm text-white"
             onClick={() =>
               startTransition(async () => {
                 await createMembershipPlan({
@@ -984,7 +984,7 @@ export default function CustomizationClient(props: Props) {
           </ul>
           <button
             type="button"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"
+            className="rounded-lg bg-primary px-4 py-2 text-sm text-white"
             onClick={() =>
               startTransition(async () => {
                 await createCorporateAccount({
@@ -1017,7 +1017,7 @@ export default function CustomizationClient(props: Props) {
           </ul>
           <button
             type="button"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"
+            className="rounded-lg bg-primary px-4 py-2 text-sm text-white"
             onClick={() =>
               startTransition(async () => {
                 await addReferralContact({

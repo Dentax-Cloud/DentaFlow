@@ -184,7 +184,7 @@ export default function PhotoPageClient({
         <select
           value={selectedPatientId ?? ""}
           onChange={(e) => handlePatientChange(e.target.value)}
-          className="mt-1 w-full max-w-sm rounded-md border bg-white px-3 py-2 text-sm"
+          className="mt-1 w-full max-w-sm rounded-md border bg-card px-3 py-2 text-sm"
         >
           <option value="">— Choose a patient —</option>
           {patients.map((p) => (

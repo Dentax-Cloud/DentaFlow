@@ -116,25 +116,25 @@ export function SpineStageNav({
     <nav
       aria-label="Encounter stages"
       className={cn(
-        "flex h-full flex-col border-r border-slate-200 bg-slate-50/80 transition-[width]",
+        "flex h-full flex-col border-r border-border bg-muted/80 transition-[width]",
         collapsed ? "w-14" : "w-52",
       )}
     >
       <div
         className={cn(
-          "flex items-center border-b border-slate-200 p-2",
+          "flex items-center border-b border-border p-2",
           collapsed ? "justify-center" : "justify-between",
         )}
       >
         {!collapsed && (
-          <span className="px-1 text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">
+          <span className="px-1 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Stages
           </span>
         )}
         <button
           type="button"
           onClick={onToggleCollapsed}
-          className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-slate-600 hover:bg-slate-200/60"
+          className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60"
           aria-label={collapsed ? "Expand stage navigation" : "Collapse stage navigation"}
         >
           {collapsed ? (
@@ -161,17 +161,17 @@ export function SpineStageNav({
                   collapsed && "justify-center px-0",
                   isActive && "bg-teal-50 text-teal-900 ring-1 ring-inset ring-teal-200",
                   !isActive && progress === "current" && "text-teal-800",
-                  !isActive && progress === "completed" && "text-slate-500",
-                  !isActive && progress === "upcoming" && "text-slate-400",
-                  !isActive && "hover:bg-slate-100",
+                  !isActive && progress === "completed" && "text-muted-foreground",
+                  !isActive && progress === "upcoming" && "text-muted-foreground",
+                  !isActive && "hover:bg-muted",
                 )}
               >
                 <span
                   className={cn(
                     "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px]",
                     progress === "current" && "bg-teal-700 text-white",
-                    progress === "completed" && "bg-slate-200 text-slate-600",
-                    progress === "upcoming" && "bg-slate-100 text-slate-400",
+                    progress === "completed" && "bg-muted text-muted-foreground",
+                    progress === "upcoming" && "bg-muted text-muted-foreground",
                   )}
                 >
                   {progress === "completed" ? (
@@ -187,9 +187,9 @@ export function SpineStageNav({
         })}
       </ul>
 
-      <div className="border-t border-slate-200 p-2">
+      <div className="border-t border-border p-2">
         {!collapsed && (
-          <p className="mb-1 px-1 text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">
+          <p className="mb-1 px-1 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Tools
           </p>
         )}
@@ -201,7 +201,7 @@ export function SpineStageNav({
                 onClick={() => onOpenTool(id)}
                 title={label}
                 className={cn(
-                  "flex w-full min-h-10 min-w-10 items-center gap-2 rounded-md px-2 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-900",
+                  "flex w-full min-h-10 min-w-10 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground",
                   collapsed && "justify-center px-0",
                 )}
               >

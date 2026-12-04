@@ -547,7 +547,7 @@ export default function ChairSetupClient({
 
   return (
     <div className="-mx-4 -mt-4 flex flex-col sm:-mx-6 lg:-mx-8">
-      <div className="border-b bg-white px-6 py-4">
+      <div className="border-b bg-card px-6 py-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">Chair Management</h1>
@@ -783,7 +783,7 @@ export default function ChairSetupClient({
               )}
               <p className="text-sm text-muted-foreground">
                 Download tray templates from the Templates tab. For inventory issues, visit{" "}
-                <Link href="/inventory" className="text-blue-600 underline">
+                <Link href="/inventory" className="text-primary underline">
                   Inventory
                 </Link>
                 .

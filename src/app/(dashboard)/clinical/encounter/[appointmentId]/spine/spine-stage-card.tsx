@@ -37,7 +37,7 @@ export function SpineStageCard({
     <section
       data-stage={id}
       className={cn(
-        "rounded-xl border border-slate-200 bg-white",
+        "rounded-xl border border-border bg-card",
         state === "current" && "ring-2 ring-teal-500/40",
         state === "upcoming" && "opacity-60",
         mutedUpcoming && "opacity-50",
@@ -58,15 +58,15 @@ export function SpineStageCard({
         )}
       >
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           {!open && summary ? (
-            <p className="mt-0.5 truncate text-xs text-slate-500">{summary}</p>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">{summary}</p>
           ) : null}
         </div>
         {hasContent ? (
           <ChevronDown
             className={cn(
-              "mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform",
+              "mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform",
               open && "rotate-180",
             )}
             aria-hidden
@@ -74,7 +74,7 @@ export function SpineStageCard({
         ) : null}
       </button>
       {hasContent && open ? (
-        <div id={contentId} className="border-t border-slate-100 px-4 py-3">
+        <div id={contentId} className="border-t border-border px-4 py-3">
           {children}
         </div>
       ) : null}

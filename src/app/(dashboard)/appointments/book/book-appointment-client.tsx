@@ -157,7 +157,7 @@ export default function BookAppointmentClient({
                 i + 1 < step
                   ? "bg-green-600 text-white"
                   : i + 1 === step
-                    ? "bg-blue-600 text-white"
+                    ? "bg-primary text-white"
                     : "bg-gray-200 text-gray-500"
               }`}
             >
@@ -166,7 +166,7 @@ export default function BookAppointmentClient({
             <span
               className={`text-xs hidden sm:block ${
                 i + 1 === step
-                  ? "font-semibold text-blue-600"
+                  ? "font-semibold text-primary"
                   : "text-muted-foreground"
               }`}
             >
@@ -184,7 +184,7 @@ export default function BookAppointmentClient({
       </div>
 
       {step === 1 && (
-        <div className="bg-white border rounded-xl p-5 space-y-4">
+        <div className="bg-card border rounded-xl p-5 space-y-4">
           <h2 className="font-semibold">Select Patient</h2>
 
           <PatientSearchPicker
@@ -198,7 +198,7 @@ export default function BookAppointmentClient({
             type="button"
             onClick={() => setStep(2)}
             disabled={!patient}
-            className="w-full py-3 bg-blue-600 text-white rounded-lg font-medium disabled:opacity-50 hover:bg-blue-700 transition-colors"
+            className="w-full py-3 bg-primary text-white rounded-lg font-medium disabled:opacity-50 hover:bg-primary/90 transition-colors"
           >
             Continue →
           </button>
@@ -206,10 +206,10 @@ export default function BookAppointmentClient({
       )}
 
       {step === 2 && (
-        <div className="bg-white border rounded-xl p-5 space-y-4">
+        <div className="bg-card border rounded-xl p-5 space-y-4">
           <h2 className="font-semibold">Select Procedure</h2>
           {initialPrefill?.date && initialPrefill?.time && (
-            <p className="text-sm text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2">
+            <p className="text-sm text-primary bg-primary/10 border border-primary/20 rounded-lg px-3 py-2">
               Pre-selected from calendar: {initialPrefill.date} at {initialPrefill.time}
             </p>
           )}
@@ -223,7 +223,7 @@ export default function BookAppointmentClient({
             }}
             className={`w-full text-left p-4 rounded-xl border-2 transition-colors ${
               generalConsultation
-                ? "border-blue-500 bg-blue-50"
+                ? "border-primary bg-primary/10"
                 : "border-dashed hover:bg-gray-50"
             }`}
           >
@@ -247,7 +247,7 @@ export default function BookAppointmentClient({
                 }}
                 className={`text-left p-3 rounded-xl border transition-colors ${
                   procedure?.id === proc.id
-                    ? "border-blue-500 bg-blue-50"
+                    ? "border-primary bg-primary/10"
                     : "hover:bg-gray-50"
                 }`}
               >
@@ -283,7 +283,7 @@ export default function BookAppointmentClient({
                 <button
                   type="button"
                   onClick={() => setCustomDuration(null)}
-                  className="text-xs text-blue-600 hover:underline"
+                  className="text-xs text-primary hover:underline"
                 >
                   Reset to default
                 </button>
@@ -303,7 +303,7 @@ export default function BookAppointmentClient({
               type="button"
               onClick={continueFromProcedure}
               disabled={!procedure && !generalConsultation}
-              className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-medium disabled:opacity-50 hover:bg-blue-700 transition-colors"
+              className="flex-1 py-3 bg-primary text-white rounded-lg font-medium disabled:opacity-50 hover:bg-primary/90 transition-colors"
             >
               Continue →
             </button>
@@ -312,7 +312,7 @@ export default function BookAppointmentClient({
       )}
 
       {step === 3 && (
-        <div className="bg-white border rounded-xl p-5 space-y-4">
+        <div className="bg-card border rounded-xl p-5 space-y-4">
           <h2 className="font-semibold">Select Doctor & Date</h2>
 
           {branches.length > 1 && (
@@ -375,7 +375,7 @@ export default function BookAppointmentClient({
                       }
                       className={`w-full text-left p-4 rounded-xl border transition-colors ${
                         doctor?.doctorId === doc.doctorId
-                          ? "border-blue-500 bg-blue-50"
+                          ? "border-primary bg-primary/10"
                           : !doc.hasScheduleConfigured ||
                               !doc.isWorkingToday ||
                               doc.availableSlots === 0
@@ -450,7 +450,7 @@ export default function BookAppointmentClient({
               type="button"
               onClick={continueFromDoctor}
               disabled={!doctor || !selectedDate}
-              className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-medium disabled:opacity-50 hover:bg-blue-700 transition-colors"
+              className="flex-1 py-3 bg-primary text-white rounded-lg font-medium disabled:opacity-50 hover:bg-primary/90 transition-colors"
             >
               Continue →
             </button>
@@ -459,7 +459,7 @@ export default function BookAppointmentClient({
       )}
 
       {step === 4 && (
-        <div className="bg-white border rounded-xl p-5 space-y-4">
+        <div className="bg-card border rounded-xl p-5 space-y-4">
           <h2 className="font-semibold">Select Time</h2>
           <p className="text-sm text-muted-foreground">
             {doctor?.doctorName} · {selectedDate}
@@ -481,9 +481,9 @@ export default function BookAppointmentClient({
                   disabled={!slot.available}
                   className={`py-2.5 px-2 rounded-lg text-sm font-medium transition-colors ${
                     selectedTime === slot.time
-                      ? "bg-blue-600 text-white"
+                      ? "bg-primary text-white"
                       : slot.available
-                        ? "bg-gray-100 hover:bg-blue-100 hover:text-blue-700"
+                        ? "bg-gray-100 hover:bg-primary/10 hover:text-primary"
                         : "bg-gray-50 text-gray-300 cursor-not-allowed line-through"
                   }`}
                 >
@@ -505,7 +505,7 @@ export default function BookAppointmentClient({
               type="button"
               onClick={() => setStep(5)}
               disabled={!selectedTime}
-              className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-medium disabled:opacity-50 hover:bg-blue-700 transition-colors"
+              className="flex-1 py-3 bg-primary text-white rounded-lg font-medium disabled:opacity-50 hover:bg-primary/90 transition-colors"
             >
               Continue →
             </button>
@@ -514,7 +514,7 @@ export default function BookAppointmentClient({
       )}
 
       {step === 5 && (
-        <div className="bg-white border rounded-xl p-5 space-y-4">
+        <div className="bg-card border rounded-xl p-5 space-y-4">
           <h2 className="font-semibold">Confirm Appointment</h2>
 
           <div className="bg-gray-50 rounded-xl p-4 space-y-3">

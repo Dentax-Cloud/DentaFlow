@@ -45,7 +45,7 @@ export default function BookingRequestsClient({ bookings }: { bookings: Booking[
   return (
     <div className="space-y-4">
       {bookings.map((b) => (
-        <div key={b.id} className="rounded-xl border bg-white p-5">
+        <div key={b.id} className="rounded-xl border bg-card p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="font-semibold">

@@ -29,8 +29,8 @@ export function SpineStatusTransitions({
   onAdvance: (to: EncounterStatus) => void;
 }) {
   return (
-    <section className="space-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-slate-500">
+    <section className="space-y-2 rounded-xl border border-border bg-card px-4 py-3">
+      <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-muted-foreground">
         Status
       </h2>
       <div className="flex flex-wrap gap-3">
@@ -62,7 +62,7 @@ export function SpineStatusTransitions({
           );
         })}
         {nextStatuses.length === 0 && showEmptyHint ? (
-          <p className="text-sm text-slate-500">No forward transitions available.</p>
+          <p className="text-sm text-muted-foreground">No forward transitions available.</p>
         ) : null}
       </div>
     </section>

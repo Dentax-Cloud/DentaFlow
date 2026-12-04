@@ -119,7 +119,7 @@ export default function DoctorScheduleClient({
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-white">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <div className="border-b bg-gray-50 px-5 py-4">
           <h2 className="font-semibold">Weekly Schedule</h2>
         </div>
@@ -142,11 +142,11 @@ export default function DoctorScheduleClient({
                       })
                     }
                     className={`relative h-5 w-10 rounded-full transition-colors ${
-                      day.isWorkingDay ? "bg-blue-600" : "bg-gray-300"
+                      day.isWorkingDay ? "bg-primary" : "bg-gray-300"
                     }`}
                   >
                     <span
-                      className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                      className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-card shadow transition-transform ${
                         day.isWorkingDay ? "translate-x-5" : ""
                       }`}
                     />
@@ -223,7 +223,7 @@ export default function DoctorScheduleClient({
                               breaks: [{ start: "13:00", end: "14:00" }],
                             })
                           }
-                          className="text-xs text-blue-600 hover:underline"
+                          className="text-xs text-primary hover:underline"
                         >
                           + Add break
                         </button>
@@ -242,7 +242,7 @@ export default function DoctorScheduleClient({
                               slotDurationMins: Number(e.target.value),
                             })
                           }
-                          className="rounded border bg-white px-2 py-1 text-xs"
+                          className="rounded border bg-card px-2 py-1 text-xs"
                         >
                           {[15, 20, 30, 45, 60].map((m) => (
                             <option key={m} value={m}>
@@ -262,7 +262,7 @@ export default function DoctorScheduleClient({
                               bufferMins: Number(e.target.value),
                             })
                           }
-                          className="rounded border bg-white px-2 py-1 text-xs"
+                          className="rounded border bg-card px-2 py-1 text-xs"
                         >
                           {[0, 5, 10, 15, 20].map((m) => (
                             <option key={m} value={m}>
@@ -288,20 +288,20 @@ export default function DoctorScheduleClient({
             type="button"
             onClick={handleSaveSchedule}
             disabled={isPending}
-            className="rounded-lg bg-blue-600 px-6 py-2.5 font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+            className="rounded-lg bg-primary px-6 py-2.5 font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
             {isPending ? "Saving..." : "Save schedule"}
           </button>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-white">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <div className="flex items-center justify-between border-b bg-gray-50 px-5 py-4">
           <h2 className="font-semibold">Schedule Exceptions</h2>
           <button
             type="button"
             onClick={() => setShowAddException(true)}
-            className="text-sm text-blue-600 hover:underline"
+            className="text-sm text-primary hover:underline"
           >
             + Add exception
           </button>
@@ -353,7 +353,7 @@ export default function DoctorScheduleClient({
         )}
 
         {showAddException && (
-          <div className="space-y-3 border-t bg-blue-50 px-5 py-4">
+          <div className="space-y-3 border-t bg-primary/10 px-5 py-4">
             <h3 className="text-sm font-medium">Add Exception</h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -378,7 +378,7 @@ export default function DoctorScheduleClient({
                       type: e.target.value as ExceptionType,
                     }))
                   }
-                  className="mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border bg-card px-3 py-2 text-sm"
                 >
                   <option value="OFF">Day off / Leave</option>
                   <option value="MODIFIED">Modified hours</option>
@@ -444,7 +444,7 @@ export default function DoctorScheduleClient({
                 type="button"
                 onClick={handleAddException}
                 disabled={isPending || !exceptionForm.date}
-                className="flex-1 rounded-lg bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="flex-1 rounded-lg bg-primary py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 {isPending ? "Saving..." : "Save exception"}
               </button>

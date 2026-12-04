@@ -136,7 +136,7 @@ export function SpineToolOverlay({
                 Expand full view
               </Link>
             ) : null}
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               Opens the classic odontogram with full charting. Use Back to
               encounter to return to this visit.
             </p>
@@ -151,7 +151,7 @@ export function SpineToolOverlay({
                 readOnly
               />
             ) : (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 Periodontal measurements are not loaded in this overlay. Open the
                 full perio chart to review or update charting.
               </p>
@@ -164,7 +164,7 @@ export function SpineToolOverlay({
                 Expand full view
               </Link>
             ) : null}
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               Opens the classic perio chart. Use Back to encounter to return to
               this visit.
             </p>
@@ -233,11 +233,11 @@ export function SpineToolOverlay({
         )}
 
         {activeTool === "treatment_plan" && (
-          <div className="space-y-2 text-sm text-slate-700">
+          <div className="space-y-2 text-sm text-foreground">
             {treatmentPlan ? (
               <>
-                <p className="font-medium text-slate-900">{treatmentPlan.title}</p>
-                <p className="text-xs text-slate-500">
+                <p className="font-medium text-foreground">{treatmentPlan.title}</p>
+                <p className="text-xs text-muted-foreground">
                   Plan details open in a new tab. Prefer Close & invoice on this
                   encounter for visit billing.
                 </p>

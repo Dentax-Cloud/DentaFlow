@@ -64,7 +64,7 @@ export default function PortalSettingsClient({
         </p>
       </div>
 
-      <div className="rounded-xl border bg-white p-5 space-y-4">
+      <div className="rounded-xl border bg-card p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="font-medium">Enable patient portal</p>
@@ -142,7 +142,7 @@ export default function PortalSettingsClient({
         </div>
       </div>
 
-      <div className="rounded-xl border bg-white p-5">
+      <div className="rounded-xl border bg-card p-5">
         <p className="text-sm font-medium">Portal URL</p>
         <code className="mt-1 block rounded bg-gray-100 px-2 py-1 text-sm">{portalUrl}</code>
         <canvas ref={qrRef} className="mt-4" />
@@ -155,7 +155,7 @@ export default function PortalSettingsClient({
         type="button"
         onClick={handleSave}
         disabled={isPending}
-        className="rounded-lg bg-blue-600 px-6 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+        className="rounded-lg bg-primary px-6 py-2 text-white hover:bg-primary/90 disabled:opacity-50"
       >
         {isPending ? "Saving..." : "Save settings"}
       </button>

@@ -523,7 +523,7 @@ function TreatmentItemRow({
   return (
     <div
       className={`flex items-center justify-between rounded-lg border p-3 ${
-        isCompleted ? "bg-gray-50 opacity-60" : "bg-white"
+        isCompleted ? "bg-gray-50 opacity-60" : "bg-card"
       }`}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -628,13 +628,13 @@ function AddItemForm({
   }
 
   return (
-    <Card className="border-blue-200 bg-blue-50 p-4">
+    <Card className="border-primary/40 bg-primary/10 p-4">
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <label className="text-xs font-medium">From catalog (optional)</label>
           <select
             onChange={(e) => handleProcedureSelect(e.target.value)}
-            className="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border bg-card px-3 py-2 text-sm"
             defaultValue=""
           >
             <option value="">— Select procedure —</option>
@@ -677,7 +677,7 @@ function AddItemForm({
           <select
             value={priority}
             onChange={(e) => setPriority(e.target.value as Priority)}
-            className="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border bg-card px-3 py-2 text-sm"
           >
             <option value="URGENT">Urgent</option>
             <option value="HIGH">High</option>
@@ -742,7 +742,7 @@ function ScheduleVisitForm({
   }
 
   return (
-    <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3">
+    <div className="mt-3 rounded-lg border border-primary/40 bg-primary/10 p-3">
       <p className="mb-2 text-xs font-medium">Schedule Visit {visitNumber}</p>
       <div className="flex flex-wrap items-end gap-2">
         <div>

@@ -131,7 +131,7 @@ export function ProcedureBomEditor({
       {!loaded ? (
         <p className="text-xs text-muted-foreground">Loading bill of materials…</p>
       ) : lines.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-3 text-sm text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-border bg-muted px-3 py-3 text-sm text-muted-foreground">
           No bill of materials configured for this procedure.
         </p>
       ) : (
@@ -149,7 +149,7 @@ export function ProcedureBomEditor({
                   {line.stockOnHand}
                   {line.isBillable ? " · billable" : " · bundled"}
                 </p>
-                <label className="mt-1 flex items-center gap-2 text-xs text-slate-600">
+                <label className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                   <input
                     type="checkbox"
                     checked={line.isBillable}
@@ -173,12 +173,12 @@ export function ProcedureBomEditor({
         </ul>
       )}
 
-      <div className="space-y-3 rounded-lg border bg-slate-50/80 p-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <div className="space-y-3 rounded-lg border bg-muted/80 p-3">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Add consumable
         </p>
         <select
-          className="w-full rounded-md border bg-white px-2 py-2 text-sm"
+          className="w-full rounded-md border bg-card px-2 py-2 text-sm"
           value={itemId}
           onChange={(e) => setItemId(e.target.value)}
           disabled={pending || !loaded}
@@ -195,13 +195,13 @@ export function ProcedureBomEditor({
             type="number"
             min={0.01}
             step="0.01"
-            className="rounded-md border bg-white px-2 py-2 text-sm"
+            className="rounded-md border bg-card px-2 py-2 text-sm"
             value={qty}
             onChange={(e) => setQty(e.target.value)}
             disabled={pending || !loaded}
             placeholder="Qty"
           />
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="flex items-center gap-2 text-sm text-foreground">
             <input
               type="checkbox"
               checked={optional}
@@ -210,7 +210,7 @@ export function ProcedureBomEditor({
             />
             Optional
           </label>
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="flex items-center gap-2 text-sm text-foreground">
             <input
               type="checkbox"
               checked={billable}
@@ -251,7 +251,7 @@ export function ProcedureBomPanel({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative mx-4 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-2xl">
+      <div className="relative mx-4 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold">

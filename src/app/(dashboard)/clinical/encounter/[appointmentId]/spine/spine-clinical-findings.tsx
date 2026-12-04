@@ -47,13 +47,13 @@ export function SpineClinicalFindings({
 
   return (
     <section className="space-y-4">
-      <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-slate-500">
+      <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-muted-foreground">
         Clinical findings
       </h2>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-slate-800">Odontogram</h3>
+          <h3 className="text-sm font-semibold text-foreground">Odontogram</h3>
           <button
             type="button"
             onClick={() => onOpenTool("odontogram")}
@@ -71,12 +71,12 @@ export function SpineClinicalFindings({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/60 px-3 py-2">
         <div>
-          <h3 className="text-xs font-medium uppercase tracking-wide text-slate-500">
+          <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Perio
           </h3>
-          <p className="text-sm text-slate-800">{perioLine}</p>
+          <p className="text-sm text-foreground">{perioLine}</p>
         </div>
         <button
           type="button"
@@ -117,7 +117,7 @@ function MediaThumbGrid({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
         <button
           type="button"
           onClick={onOpen}
@@ -127,7 +127,7 @@ function MediaThumbGrid({
         </button>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-slate-500">{empty}</p>
+        <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {items.slice(0, 8).map((item) => (
@@ -135,7 +135,7 @@ function MediaThumbGrid({
               key={item.id}
               type="button"
               onClick={onOpen}
-              className="group relative aspect-square min-h-10 overflow-hidden rounded-md border border-slate-200 bg-slate-100"
+              className="group relative aspect-square min-h-10 overflow-hidden rounded-md border border-border bg-muted"
               title={item.fileName ?? title}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -32,7 +32,7 @@ type Appointment = {
 
 const STATUS_STYLES: Record<string, string> = {
   SCHEDULED: "border-l-gray-300 bg-gray-50",
-  CONFIRMED: "border-l-blue-400 bg-blue-50",
+  CONFIRMED: "border-l-blue-400 bg-primary/10",
   ARRIVED: "border-l-yellow-400 bg-yellow-50",
   IN_CHAIR: "border-l-purple-500 bg-purple-50",
   COMPLETED: "border-l-green-400 bg-green-50",
@@ -41,7 +41,7 @@ const STATUS_STYLES: Record<string, string> = {
 
 const STATUS_BADGES: Record<string, string> = {
   SCHEDULED: "bg-gray-100 text-gray-600",
-  CONFIRMED: "bg-blue-100 text-blue-700",
+  CONFIRMED: "bg-primary/10 text-primary",
   ARRIVED: "bg-yellow-100 text-yellow-700",
   IN_CHAIR: "bg-purple-100 text-purple-700",
   COMPLETED: "bg-green-100 text-green-700",
@@ -108,7 +108,7 @@ export default function DoctorDashboardClient({
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded-xl bg-white/15 p-3 text-center"
+              className="rounded-xl bg-card/15 p-3 text-center"
             >
               <p className="text-xl">{stat.icon}</p>
               <p className="mt-1 text-2xl font-bold">{stat.value}</p>
@@ -148,14 +148,14 @@ export default function DoctorDashboardClient({
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push("/appointments/book")}
-              className="flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
+              className="flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-sm text-white hover:bg-primary/90"
             >
               <Plus className="h-4 w-4" />
               Book Appointment
             </button>
             <button
               onClick={() => router.push("/appointments")}
-              className="flex items-center gap-1 text-sm text-blue-600 hover:underline"
+              className="flex items-center gap-1 text-sm text-primary hover:underline"
             >
               Full calendar
               <ChevronRight className="h-4 w-4" />
@@ -172,7 +172,7 @@ export default function DoctorDashboardClient({
             </p>
             <button
               onClick={() => router.push("/appointments/book")}
-              className="mt-4 inline-flex items-center gap-1 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
+              className="mt-4 inline-flex items-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm text-white hover:bg-primary/90"
             >
               <Plus className="h-4 w-4" />
               Book Appointment
@@ -184,7 +184,7 @@ export default function DoctorDashboardClient({
               <div
                 key={appt.id}
                 className={`rounded-xl border border-l-4 p-4 transition-shadow hover:shadow-sm ${
-                  STATUS_STYLES[appt.status] ?? "border-l-gray-200 bg-white"
+                  STATUS_STYLES[appt.status] ?? "border-l-gray-200 bg-card"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -261,7 +261,7 @@ export default function DoctorDashboardClient({
                     <div className="flex gap-1">
                       <button
                         onClick={() => setSelectedId(appt.id)}
-                        className="rounded-lg border px-2.5 py-1.5 text-xs transition-colors hover:bg-white"
+                        className="rounded-lg border px-2.5 py-1.5 text-xs transition-colors hover:bg-card"
                       >
                         View
                       </button>
@@ -272,7 +272,7 @@ export default function DoctorDashboardClient({
                           onClick={() =>
                             router.push(encounterWorkspacePath(appt.id))
                           }
-                          className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs text-white transition-colors hover:bg-blue-700"
+                          className="rounded-lg bg-primary px-2.5 py-1.5 text-xs text-white transition-colors hover:bg-primary/90"
                         >
                           Chairside
                         </button>

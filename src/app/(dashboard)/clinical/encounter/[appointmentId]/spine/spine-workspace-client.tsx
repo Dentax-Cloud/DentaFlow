@@ -148,11 +148,11 @@ function formatTime(iso: string | null | undefined, mounted: boolean) {
 const btn =
   "inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
 const btnPrimary = `${btn} bg-teal-800 text-white hover:bg-teal-900`;
-const btnSecondary = `${btn} bg-white text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50`;
+const btnSecondary = `${btn} bg-card text-foreground ring-1 ring-inset ring-border hover:bg-muted`;
 const btnDanger = `${btn} bg-rose-700 text-white hover:bg-rose-800`;
 const field =
-  "mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600";
-const labelCls = "block text-xs font-medium uppercase tracking-wide text-slate-500";
+  "mt-1 w-full rounded-md border border-border bg-card px-2.5 py-1.5 text-sm text-foreground outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600";
+const labelCls = "block text-xs font-medium uppercase tracking-wide text-muted-foreground";
 
 export function SpineWorkspaceClient({
   appointmentId,
@@ -495,14 +495,14 @@ export function SpineWorkspaceClient({
 
   const bomChecklistSlot =
     encounter.procedureLines.length > 0 ? (
-      <div className="rounded-md border border-slate-200 bg-white px-2.5 py-2">
+      <div className="rounded-md border border-border bg-card px-2.5 py-2">
         <p className={labelCls}>Prep checklist (BoM)</p>
         {selectedBomLines.length === 0 ? (
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             No bill of materials configured for this procedure
           </p>
         ) : (
-          <ul className="mt-1 space-y-1 text-xs text-slate-700">
+          <ul className="mt-1 space-y-1 text-xs text-foreground">
             {selectedBomLines.map((b) => (
               <li key={b.id} className="flex justify-between gap-2">
                 <button
@@ -512,7 +512,7 @@ export function SpineWorkspaceClient({
                   onClick={() => applyMaterialItemSelection(b.inventoryItemId)}
                 >
                   {b.itemName}{" "}
-                  <span className="text-slate-400">
+                  <span className="text-muted-foreground">
                     ({b.isOptional ? "optional" : "required"}
                     {b.isBillable ? " · billable" : " · bundled"})
                   </span>
@@ -545,7 +545,7 @@ export function SpineWorkspaceClient({
     <div className="space-y-2">
       {bomChecklistSlot}
       <p className={labelCls}>Add item (BoM or ad-hoc)</p>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted-foreground">
         Pick a checklist line, or any inventory item not on the BoM.
       </p>
       <div className="grid gap-2">
@@ -580,7 +580,7 @@ export function SpineWorkspaceClient({
           ))}
         </select>
         {selectedInventoryItem ? (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             Tier: {draft.materialTier}
             {matchingBomLine
               ? matchingBomLine.isBillable
@@ -600,7 +600,7 @@ export function SpineWorkspaceClient({
           placeholder="Qty"
         />
         {isAdHocMaterial ? (
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="flex items-center gap-2 text-sm text-foreground">
             <input
               type="checkbox"
               checked={draft.materialBillable}
@@ -613,7 +613,7 @@ export function SpineWorkspaceClient({
         {draft.materialTier === "tracked" ? (
           <>
             {fefoLoading ? (
-              <p className="text-xs text-slate-500">Loading lots (FEFO)…</p>
+              <p className="text-xs text-muted-foreground">Loading lots (FEFO)…</p>
             ) : fefoLots.length > 0 ? (
               <select
                 className={field}
@@ -718,7 +718,7 @@ export function SpineWorkspaceClient({
   ) : bomChecklistSlot;
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] w-full bg-slate-50/40">
+    <div className="flex min-h-[calc(100vh-4rem)] w-full bg-muted/40">
       <SpineStageNav
         currentStatus={status}
         activePanel={activePanel}
@@ -733,21 +733,21 @@ export function SpineWorkspaceClient({
           drawerOpen ? "xl:pr-[24rem]" : "xl:pr-16"
         }`}
       >
-      <header className="space-y-2 border-b border-slate-200 pb-3">
-        <p className="text-xs uppercase tracking-[0.14em] text-slate-500">
+      <header className="space-y-2 border-b border-border pb-3">
+        <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
           Encounter spine
         </p>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
-            <h1 className="font-serif text-2xl text-slate-900 sm:text-3xl">
+            <h1 className="font-serif text-2xl text-foreground sm:text-3xl">
               {initial.patient.firstName} {initial.patient.lastName}
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-muted-foreground">
               {initial.patient.patientNumber
                 ? `#${initial.patient.patientNumber} · `
                 : ""}
               Status{" "}
-              <span className="font-medium text-slate-800">{statusLabel(status)}</span>
+              <span className="font-medium text-foreground">{statusLabel(status)}</span>
               {encounter.startedAt ? (
                 <>
                   {" "}
@@ -774,7 +774,7 @@ export function SpineWorkspaceClient({
           </p>
         ) : null}
         {encounter.billedInvoice ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             Invoiced as {encounter.billedInvoice.invoiceNumber} (
             {encounter.billedInvoice.status}) · total {encounter.billedInvoice.total}
           </p>
@@ -820,7 +820,7 @@ export function SpineWorkspaceClient({
         <dl className="grid gap-3 sm:grid-cols-2">
           <div>
             <dt className={labelCls}>Allergies</dt>
-            <dd className="mt-1 text-sm text-slate-800">
+            <dd className="mt-1 text-sm text-foreground">
               {initial.patient.allergies?.length
                 ? initial.patient.allergies.join(", ")
                 : "None recorded"}
@@ -828,7 +828,7 @@ export function SpineWorkspaceClient({
           </div>
           <div>
             <dt className={labelCls}>Medical history</dt>
-            <dd className="mt-1 whitespace-pre-wrap text-sm text-slate-800">
+            <dd className="mt-1 whitespace-pre-wrap text-sm text-foreground">
               {initial.patient.medicalHistory?.trim() || "None recorded"}
             </dd>
           </div>
@@ -849,7 +849,7 @@ export function SpineWorkspaceClient({
           state={stageProgress("exam")}
         >
           {encounter.examCompletedAt ? (
-            <p className="text-sm text-slate-600">Exam recorded by clinical staff.</p>
+            <p className="text-sm text-muted-foreground">Exam recorded by clinical staff.</p>
           ) : canWrite ? (
             <div className="grid gap-3 sm:grid-cols-3">
               <textarea className={field} rows={3} placeholder="Chief complaint" value={draft.chiefComplaint} onChange={(e) => patchDraft({ chiefComplaint: e.target.value })} disabled={pending} />
@@ -860,7 +860,7 @@ export function SpineWorkspaceClient({
               </div>
             </div>
           ) : (
-            <p className="text-sm text-slate-500">A clinician must complete the exam.</p>
+            <p className="text-sm text-muted-foreground">A clinician must complete the exam.</p>
           )}
         </SpineStageCard>
       </div>
@@ -1064,7 +1064,7 @@ export function SpineWorkspaceClient({
                   placeholder="Reason for override"
                   disabled={pending}
                 />
-                <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
+                <label className="mt-2 flex items-center gap-2 text-sm text-foreground">
                   <input
                     type="checkbox"
                     checked={draft.patientAck}
@@ -1209,16 +1209,16 @@ export function SpineWorkspaceClient({
           </div>
         ) : null}
 
-        <ul className="divide-y divide-slate-200 border-y border-slate-200">
+        <ul className="divide-y divide-slate-200 border-y border-border">
           {encounter.procedureLines.map((line) => (
             <li key={line.id} className="space-y-2 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <p className="text-sm font-medium text-slate-900">
+                  <p className="text-sm font-medium text-foreground">
                     {line.procedureCatalog.code} · {line.procedureCatalog.name}
                   </p>
                   {line.toothNumbers?.length ? (
-                    <p className="mt-0.5 flex flex-wrap gap-1 text-xs text-slate-600">
+                    <p className="mt-0.5 flex flex-wrap gap-1 text-xs text-muted-foreground">
                       {line.toothNumbers.map((tooth) => (
                         <button
                           key={`${line.id}-${tooth}`}
@@ -1231,7 +1231,7 @@ export function SpineWorkspaceClient({
                       ))}
                     </p>
                   ) : null}
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     {statusLabel(line.status)}
                     {line.sterilizationLoggedAt
                       ? ` · sterilized ${formatTime(line.sterilizationLoggedAt, hasMounted)}`
@@ -1331,7 +1331,7 @@ export function SpineWorkspaceClient({
                 ) : null}
               </div>
               {line.materialUsages.length > 0 ? (
-                <ul className="space-y-1.5 pl-3 text-xs text-slate-600">
+                <ul className="space-y-1.5 pl-3 text-xs text-muted-foreground">
                   {line.materialUsages.map((m) => (
                     <li key={m.id} className="flex flex-wrap items-center gap-2">
                       <span>
@@ -1339,7 +1339,7 @@ export function SpineWorkspaceClient({
                         {m.lotNumber ? ` · lot ${m.lotNumber}` : ""}
                         {m.isBillable ? " · billable" : " · bundled"}
                         {m.status === "returned" ? (
-                          <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 font-medium text-slate-700">
+                          <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">
                             returned
                           </span>
                         ) : null}
@@ -1365,18 +1365,18 @@ export function SpineWorkspaceClient({
             </li>
           ))}
           {encounter.procedureLines.length === 0 ? (
-            <li className="py-3 text-sm text-slate-500">No procedure lines yet.</li>
+            <li className="py-3 text-sm text-muted-foreground">No procedure lines yet.</li>
           ) : null}
         </ul>
 
         {materialsSlot ? (
-          <div className="space-y-2 border-t border-slate-100 pt-3">{materialsSlot}</div>
+          <div className="space-y-2 border-t border-border pt-3">{materialsSlot}</div>
         ) : null}
       </section>
 
       {/* Pain */}
       <section className="space-y-3">
-        <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-slate-500">
+        <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-muted-foreground">
           Pain score
         </h2>
         <div className="flex flex-wrap items-end gap-2">
@@ -1440,12 +1440,12 @@ export function SpineWorkspaceClient({
 
       {/* Interrupt */}
       <section className="space-y-3">
-        <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-slate-500">
+        <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-muted-foreground">
           Interrupt
         </h2>
         {status === "interrupted" ? (
           <div className="space-y-2">
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-foreground">
               Incident: {encounter.incidentNote || "—"}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -1509,7 +1509,7 @@ export function SpineWorkspaceClient({
             </button>
           </div>
         ) : (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Interrupt available during procedure execution, close-out, or billing.
           </p>
         )}
@@ -1531,7 +1531,7 @@ export function SpineWorkspaceClient({
       >
       <section className="space-y-3">
         <h2 className="sr-only">Close-out</h2>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Current meds:{" "}
           {initial.patient.medications?.length
             ? initial.patient.medications.join(", ")
@@ -1610,7 +1610,7 @@ export function SpineWorkspaceClient({
               >
                 Save close-out note
               </button>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Full SOAP editor stays optional; prefer notes in close-out above.
                 If you open the classic chart, use Back to encounter to return.
               </p>
@@ -1652,7 +1652,7 @@ export function SpineWorkspaceClient({
               >
                 Schedule recall
               </button>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Or book on calendar:{" "}
                 <Link
                   href={`/appointments?patientId=${initial.patient.id}`}
@@ -1684,7 +1684,7 @@ export function SpineWorkspaceClient({
             />
           </div>
         ) : (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             No clinical images yet. Use Radiographs / Photos in the encounter
             tools rail to capture or upload without leaving this visit.
           </p>
@@ -1705,7 +1705,7 @@ export function SpineWorkspaceClient({
         }
         state={stageProgress("billing")}
       >
-      <section className="space-y-3 border-t border-slate-200 pt-4">
+      <section className="space-y-3 border-t border-border pt-4">
         <h2 className="sr-only">Billing</h2>
         <button
           type="button"
@@ -1721,7 +1721,7 @@ export function SpineWorkspaceClient({
           Close & invoice
         </button>
         {closed ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Closed{encounter.closedReason ? ` · ${encounter.closedReason}` : ""}
             {encounter.closedAt
               ? ` · ${formatTime(encounter.closedAt, hasMounted)}`
@@ -1755,8 +1755,8 @@ export function SpineWorkspaceClient({
       </SpineBillingDrawer>
 
       {canAssist && !canWrite ? (
-        <div className="fixed bottom-4 left-4 z-30 flex max-w-md flex-col gap-2 rounded-md border border-slate-200 bg-white p-3 shadow-md">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        <div className="fixed bottom-4 left-4 z-30 flex max-w-md flex-col gap-2 rounded-md border border-border bg-card p-3 shadow-md">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Nurse presence
           </p>
           <div className="flex flex-wrap gap-2">

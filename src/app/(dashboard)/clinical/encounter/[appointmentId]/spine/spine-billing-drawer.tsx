@@ -61,7 +61,7 @@ export function SpineBillingDrawer({
         <button
           type="button"
           onClick={() => onOpenChange(true)}
-          className="fixed right-3 top-1/2 z-30 inline-flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 xl:hidden"
+          className="fixed right-3 top-1/2 z-30 inline-flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-border bg-card text-foreground shadow-sm hover:bg-muted xl:hidden"
           aria-label="Open running total"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -70,7 +70,7 @@ export function SpineBillingDrawer({
 
       <aside
         className={cn(
-          "fixed inset-y-0 right-0 z-40 flex flex-col border-l border-slate-200 bg-white shadow-lg transition-transform duration-200",
+          "fixed inset-y-0 right-0 z-40 flex flex-col border-l border-border bg-card shadow-lg transition-transform duration-200",
           "w-80 xl:w-96",
           open ? "translate-x-0" : "translate-x-full xl:translate-x-0",
           // Desktop: always show panel width when open; when closed on xl keep visible via parent layout — use collapsed strip
@@ -80,19 +80,19 @@ export function SpineBillingDrawer({
       >
         <div
           className={cn(
-            "flex items-center border-b border-slate-200 p-2",
+            "flex items-center border-b border-border p-2",
             open ? "justify-between" : "justify-center",
           )}
         >
           {open && (
-            <h2 className="px-2 text-sm font-medium uppercase tracking-[0.12em] text-slate-500">
+            <h2 className="px-2 text-sm font-medium uppercase tracking-[0.12em] text-muted-foreground">
               Running total
             </h2>
           )}
           <button
             type="button"
             onClick={() => onOpenChange(!open)}
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
             aria-label={open ? "Collapse billing drawer" : "Expand billing drawer"}
           >
             {open ? (
@@ -115,21 +115,21 @@ export function SpineBillingDrawer({
 
             {!nurseMode ? <ul className="space-y-2">
               {preview.lines.length === 0 ? (
-                <li className="text-sm text-slate-500">No procedure lines yet</li>
+                <li className="text-sm text-muted-foreground">No procedure lines yet</li>
               ) : (
                 preview.lines.map((line) => (
                   <li
                     key={line.id}
                     className={cn(
-                      "flex items-start justify-between gap-2 rounded-md border border-slate-100 px-2.5 py-2 text-sm",
+                      "flex items-start justify-between gap-2 rounded-md border border-border px-2.5 py-2 text-sm",
                       !line.billable && "opacity-60",
                     )}
                   >
                     <div className="min-w-0">
-                      <div className="truncate font-medium text-slate-900">
+                      <div className="truncate font-medium text-foreground">
                         {line.code} · {line.name}
                       </div>
-                      <div className="text-[11px] uppercase tracking-wide text-slate-500">
+                      <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
                         {line.status.replaceAll("_", " ")}
                         {line.alreadyInvoiced
                           ? " · invoiced"
@@ -138,7 +138,7 @@ export function SpineBillingDrawer({
                             : " · not billable"}
                       </div>
                     </div>
-                    <div className="shrink-0 text-right tabular-nums text-slate-800">
+                    <div className="shrink-0 text-right tabular-nums text-foreground">
                       {money(line.unitPrice)}
                     </div>
                   </li>
@@ -146,7 +146,7 @@ export function SpineBillingDrawer({
               )}
             </ul> : null}
 
-            {!nurseMode ? <div className="space-y-2 border-t border-slate-100 pt-3 text-sm">
+            {!nurseMode ? <div className="space-y-2 border-t border-border pt-3 text-sm">
               {billedInvoice && invoicedTotal != null ? (
                 <div
                   className="rounded-md bg-teal-50 px-2.5 py-2 text-sm text-teal-950 ring-1 ring-inset ring-teal-200"
@@ -190,7 +190,7 @@ export function SpineBillingDrawer({
                   accent
                 />
               )}
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 {billedInvoice
                   ? "Invoice already generated for this encounter"
                   : "Tax applied when invoice is generated"}
@@ -204,21 +204,21 @@ export function SpineBillingDrawer({
 
             {!nurseMode && pendingRows.length > 0 ? (
               <div
-                className="space-y-2 border-t border-dashed border-slate-200 pt-3"
+                className="space-y-2 border-t border-dashed border-border pt-3"
                 data-pending-prices
               >
-                <h3 className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Pending (not yet added)
                 </h3>
                 <ul className="space-y-2">
                   {pendingRows.map((row) => (
                     <li
                       key={row.id}
-                      className="flex items-start justify-between gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50/80 px-2.5 py-2 text-sm text-slate-600"
+                      className="flex items-start justify-between gap-2 rounded-md border border-dashed border-border bg-muted/80 px-2.5 py-2 text-sm text-muted-foreground"
                     >
                       <div className="min-w-0">
                         <div className="truncate font-medium">{row.label}</div>
-                        <div className="text-[11px] uppercase tracking-wide text-slate-500">
+                        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
                           Pending · {row.kind}
                         </div>
                       </div>
@@ -228,14 +228,14 @@ export function SpineBillingDrawer({
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Does not affect billable subtotal or projected total
                 </p>
               </div>
             ) : null}
 
-            <div className="space-y-2 border-t border-slate-100 pt-3">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            <div className="space-y-2 border-t border-border pt-3">
+              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Materials
               </h3>
               {children}
@@ -244,7 +244,7 @@ export function SpineBillingDrawer({
         ) : (
           <div className="hidden flex-1 flex-col items-center gap-3 py-4 xl:flex">
             <span
-              className="text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500"
+              className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
               style={{ writingMode: "vertical-rl" }}
             >
               Running total
@@ -269,12 +269,12 @@ function Row({
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className={cn("text-slate-600", strong && "font-medium text-slate-800")}>
+      <span className={cn("text-muted-foreground", strong && "font-medium text-foreground")}>
         {label}
       </span>
       <span
         className={cn(
-          "tabular-nums text-slate-800",
+          "tabular-nums text-foreground",
           strong && "font-semibold",
           accent && "text-teal-800",
         )}

@@ -25,7 +25,7 @@ function kindAccent(kind: TimelineEvent["kind"]) {
     case "image":
       return "border-cyan-500";
     default:
-      return "border-slate-300";
+      return "border-border";
   }
 }
 
@@ -43,9 +43,9 @@ export function ChairsideTimelineClient({
       <EncounterGateSummary
         gates={gates}
         footer={
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             Encounter status:{" "}
-            <span className="font-medium text-slate-800">
+            <span className="font-medium text-foreground">
               {statusLabel(encounter.status)}
             </span>{" "}
             · source {encounter.source}
@@ -54,30 +54,30 @@ export function ChairsideTimelineClient({
       />
 
       <section className="space-y-3">
-        <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-slate-500">
+        <h2 className="text-sm font-medium uppercase tracking-[0.12em] text-muted-foreground">
           Timeline
         </h2>
-        <ol className="relative space-y-0 border-l border-slate-200 pl-5">
+        <ol className="relative space-y-0 border-l border-border pl-5">
           {events.map((event) => (
             <li key={event.id} className="relative pb-5 last:pb-0">
               <span
-                className={`absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full border-2 bg-white ${kindAccent(event.kind)}`}
+                className={`absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full border-2 bg-card ${kindAccent(event.kind)}`}
               />
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm font-medium text-slate-900">{event.title}</p>
-                <time className="text-xs tabular-nums text-slate-500">
+                <p className="text-sm font-medium text-foreground">{event.title}</p>
+                <time className="text-xs tabular-nums text-muted-foreground">
                   {new Date(event.at).toLocaleString()}
                 </time>
               </div>
               {event.detail ? (
-                <p className="mt-0.5 text-sm text-slate-600">{event.detail}</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">{event.detail}</p>
               ) : null}
               {event.status ? (
-                <p className="mt-1 text-[11px] uppercase tracking-wide text-slate-500">
+                <p className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">
                   {statusLabel(event.status)} · {event.kind.replaceAll("_", " ")}
                 </p>
               ) : (
-                <p className="mt-1 text-[11px] uppercase tracking-wide text-slate-500">
+                <p className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">
                   {event.kind.replaceAll("_", " ")}
                 </p>
               )}
@@ -85,7 +85,7 @@ export function ChairsideTimelineClient({
           ))}
         </ol>
         {events.length === 0 ? (
-          <p className="text-sm text-slate-500">No timeline events for this visit yet.</p>
+          <p className="text-sm text-muted-foreground">No timeline events for this visit yet.</p>
         ) : null}
       </section>
     </div>
