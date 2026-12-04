@@ -633,7 +633,7 @@ export default function PlatformSettingsClient() {
       </div>
 
       <Tabs defaultValue="AI">
-        <TabsList className="grid w-full grid-cols-7">
+        <TabsList className="grid w-full grid-cols-8">
           {CATEGORIES.map((cat) => (
             <TabsTrigger key={cat.key} value={cat.key} className="text-xs">
               {cat.icon} {cat.label}

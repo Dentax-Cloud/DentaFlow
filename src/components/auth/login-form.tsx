@@ -15,6 +15,7 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl");
   const justVerified = searchParams.get("verified") === "1";
+  const idleSignedOut = searchParams.get("reason") === "idle";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -88,6 +89,11 @@ export function LoginForm() {
       </div>
       {justVerified && !error && (
         <p className="text-sm text-emerald-600">Email verified — you can now sign in.</p>
+      )}
+      {idleSignedOut && !error && (
+        <p className="text-sm text-muted-foreground">
+          You were signed out after a period of inactivity. Please sign in again.
+        </p>
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}
       {needsVerification && (

@@ -207,6 +207,16 @@ export const SETTING_DEFINITIONS = {
     defaultValue: "false",
     warning: "Enabling this blocks ALL clinic logins immediately",
   },
+  SUPERADMIN_IDLE_TIMEOUT_MINUTES: {
+    category: "SECURITY",
+    encrypted: false,
+    envFallback: null,
+    description:
+      "Automatically sign superadmins out of the platform console after this many minutes of inactivity",
+    inputType: "select" as const,
+    options: ["10", "15", "20", "30", "60"],
+    defaultValue: "20",
+  },
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;
@@ -230,6 +240,7 @@ export const CATEGORIES = [
   { key: "STRIPE", label: "Payments", icon: "💳" },
   { key: "SMS", label: "SMS", icon: "📱" },
   { key: "PLATFORM", label: "Platform", icon: "⚙️" },
+  { key: "SECURITY", label: "Security", icon: "🔒" },
 ] as const;
 
 export async function getSetting(key: SettingKey): Promise<string | null> {
@@ -426,6 +437,7 @@ export async function seedPlatformDefaults(): Promise<void> {
     { key: "SMS_ENABLED", value: "false" },
     { key: "OPENAI_MODEL", value: "gpt-4o" },
     { key: "STORAGE_ENABLED", value: "true" },
+    { key: "SUPERADMIN_IDLE_TIMEOUT_MINUTES", value: "20" },
   ];
 
   for (const { key, value } of defaults) {
