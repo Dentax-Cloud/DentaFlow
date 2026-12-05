@@ -16,7 +16,7 @@ async function requireChairPrepWrite() {
   } else {
     await requirePermission(PERMISSIONS.clinical_assist.write);
   }
-  if (!isEncounterSpineEnabled(ctx.tenant)) throw new Error("Encounter spine is not enabled for this clinic.");
+  if (!isEncounterSpineEnabled(ctx.tenant)) throw new Error("The encounter workspace is not enabled for this clinic.");
   if (!ctx.staffMember?.id) throw new Error("Staff member required.");
   return ctx;
 }
@@ -24,7 +24,7 @@ async function requireChairPrepWrite() {
 export async function loadChairPrep(clinicDateYmd: string) {
   const ctx = await requireTenantContext();
   await requirePermission(PERMISSIONS.clinical_chart.read);
-  if (!isEncounterSpineEnabled(ctx.tenant)) throw new Error("Encounter spine is not enabled for this clinic.");
+  if (!isEncounterSpineEnabled(ctx.tenant)) throw new Error("The encounter workspace is not enabled for this clinic.");
   return loadChairPrepForDay(ctx.tenantId, clinicDateYmd, ctx.tenant.timezone);
 }
 

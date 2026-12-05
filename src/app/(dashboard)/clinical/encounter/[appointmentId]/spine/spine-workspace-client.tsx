@@ -735,7 +735,7 @@ export function SpineWorkspaceClient({
       >
       <header className="space-y-2 border-b border-border pb-3">
         <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-          Encounter spine
+          Encounter workspace
         </p>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>

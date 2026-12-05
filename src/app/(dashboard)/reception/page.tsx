@@ -78,7 +78,7 @@ export default async function ReceptionPage() {
           <p className="text-muted-foreground">
             Scan patient IDs for quick check-in, or add a same-day walk-in
             {spineEnabled
-              ? " — verify insurance after check-in when the encounter spine is on"
+              ? " — verify insurance after check-in when the encounter workspace is on"
               : ""}
           </p>
         </div>

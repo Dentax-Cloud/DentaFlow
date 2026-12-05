@@ -19,7 +19,7 @@ import {
 } from "@/lib/encounter/tenant-settings";
 
 const SPINE_DISABLED_MESSAGE =
-  "Encounter spine is not enabled for this clinic. Contact your administrator.";
+  "The encounter workspace is not enabled for this clinic. Contact your administrator.";
 
 /**
  * Front-office insurance verification (Module 6).

@@ -59,7 +59,7 @@ import { getPatientChart } from "@/app/(dashboard)/features/clinical/actions";
 export type { SpineActionResult };
 
 const SPINE_DISABLED_MESSAGE =
-  "Encounter spine is not enabled for this clinic. Contact your administrator.";
+  "The encounter workspace is not enabled for this clinic. Contact your administrator.";
 
 async function requireSpineWrite() {
   const ctx = await requireTenantContext();

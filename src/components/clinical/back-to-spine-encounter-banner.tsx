@@ -23,11 +23,11 @@ export function BackToSpineEncounterBanner({
       <div className="flex gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden />
         <div>
-          <p className="font-medium">You left an active encounter spine</p>
+          <p className="font-medium">You left an active encounter workspace</p>
           <p className="text-amber-900/80">
             {patientLabel
               ? `Return to ${patientLabel}'s visit to continue gates, procedures, and Close & invoice.`
-              : "Return to the encounter spine to continue gates, procedures, and Close & invoice."}{" "}
+              : "Return to the encounter workspace to continue gates, procedures, and Close & invoice."}{" "}
             Visit billing from this classic page is blocked while that encounter is open.
           </p>
         </div>
