@@ -25,8 +25,13 @@ async function audit(params: AuditMeta) {
 export async function createEncounterAudited(
   data: Prisma.EncounterCreateInput,
   actor: { tenantId: string; userId?: string },
+  client: Pick<typeof db, "encounter"> = db,
 ) {
-  const row = await db.encounter.create({ data });
+  // Optional `client` lets a caller pass a transaction client (e.g. one that
+  // already holds an advisory lock serializing concurrent creates for the
+  // same appointment — see createEncounterFromAppointment) so the existence
+  // check and the insert happen on the same connection/transaction.
+  const row = await client.encounter.create({ data });
   await audit({
     tenantId: actor.tenantId,
     userId: actor.userId,

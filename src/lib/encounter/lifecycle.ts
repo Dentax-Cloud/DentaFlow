@@ -6,6 +6,7 @@ import {
   createProviderPresenceAudited,
   updateEncounterAudited,
 } from "./repository";
+import { encounterCreationLockKey } from "./advisory-lock";
 import {
   assertTransition,
   canTransition,
@@ -81,18 +82,6 @@ export async function createEncounterFromAppointment(
     throw new Error("Appointment not found or missing patient.");
   }
 
-  const existing = await db.encounter.findFirst({
-    where: {
-      tenantId: params.tenantId,
-      appointmentId: appointment.id,
-      deletedAt: null,
-      closedAt: null,
-      status: { notIn: ["recall_scheduled"] },
-    },
-    orderBy: { startedAt: "desc" },
-  });
-  if (existing) return existing;
-
   const treatmentPlanId = await resolveTreatmentPlanId({
     tenantId: params.tenantId,
     patientId: appointment.patientId,
@@ -100,20 +89,48 @@ export async function createEncounterFromAppointment(
     walkIn: params.walkIn,
   });
 
-  const encounter = await createEncounterAudited(
-    {
-      tenant: { connect: { id: params.tenantId } },
-      patient: { connect: { id: appointment.patientId } },
-      appointment: { connect: { id: appointment.id } },
-      ...(treatmentPlanId
-        ? { treatmentPlan: { connect: { id: treatmentPlanId } } }
-        : {}),
-      status: "arrival_intake",
-      originRecallId: params.originRecallId ?? null,
-      startedAt: new Date(),
-    },
-    { tenantId: params.tenantId, userId: params.userId },
-  );
+  // Two requests for the same appointment (e.g. a double-submitted
+  // check-in click) can otherwise both pass the "no open encounter yet"
+  // check before either has created one, producing duplicate open
+  // encounters for the same visit. There is no unique DB constraint for
+  // this (adding one would need a migration), so instead we serialize
+  // same-appointment creates with a Postgres transaction-scoped advisory
+  // lock: the lock is acquired, then released automatically, by the
+  // transaction — so the existence check and the create below both run
+  // while holding it, and a concurrent call blocks until this one commits
+  // and then sees the row the first call created.
+  const encounter = await db.$transaction(async (tx) => {
+    const lockKey = encounterCreationLockKey(params.tenantId, appointment.id);
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+
+    const existing = await tx.encounter.findFirst({
+      where: {
+        tenantId: params.tenantId,
+        appointmentId: appointment.id,
+        deletedAt: null,
+        closedAt: null,
+        status: { notIn: ["recall_scheduled"] },
+      },
+      orderBy: { startedAt: "desc" },
+    });
+    if (existing) return existing;
+
+    return createEncounterAudited(
+      {
+        tenant: { connect: { id: params.tenantId } },
+        patient: { connect: { id: appointment.patientId } },
+        appointment: { connect: { id: appointment.id } },
+        ...(treatmentPlanId
+          ? { treatmentPlan: { connect: { id: treatmentPlanId } } }
+          : {}),
+        status: "arrival_intake",
+        originRecallId: params.originRecallId ?? null,
+        startedAt: new Date(),
+      },
+      { tenantId: params.tenantId, userId: params.userId },
+      tx,
+    );
+  });
 
   if (params.staffMemberId) {
     await createProviderPresenceAudited(
