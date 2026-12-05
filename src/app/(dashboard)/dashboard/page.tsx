@@ -4,6 +4,7 @@ import { getTenantContext } from "@/lib/tenant/context";
 import { getServerAuthSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { isClinicalRole, normalizeDashboardRole } from "@/lib/rbac/permissions";
+import { isSoloClinic } from "@/lib/clinic-type";
 import {
   getDashboardKPIs,
   getRoleDashboardExtras,
@@ -31,6 +32,18 @@ export default async function DashboardPage() {
   if (!ctx) redirect("/select-org");
 
   redirectIfStaffMemberMissing(ctx);
+
+  // Moved here from the shared (dashboard) layout (see that file's comment):
+  // this must only redirect the dashboard HOME route, not every route nested
+  // under the layout, or /patients, /billing, /inventory etc. become
+  // unreachable for solo-type tenants.
+  const clinicType =
+    (ctx.tenant as { clinicType?: string | null }).clinicType ??
+    (ctx.tenant as { clinicMode?: string | null }).clinicMode;
+  if (isSoloClinic(clinicType)) {
+    redirect("/solo");
+  }
+
   const userRole = requireStaffMemberRole(ctx);
 
   if (isClinicalRole(userRole)) {

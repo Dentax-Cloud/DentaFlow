@@ -12,7 +12,6 @@ import {
 import { isHrModuleEnabled } from "@/lib/hr/feature-flag";
 import { db } from "@/lib/db";
 import { isEncounterSpineEnabled } from "@/lib/encounter/feature-flag";
-import { isSoloClinic } from "@/lib/clinic-type";
 import { isFuturisticUiEnabled } from "@/lib/ui-theme/feature-flag";
 import { getTenantAccentColorId } from "@/lib/ui-theme/accent-color";
 
@@ -43,13 +42,22 @@ export default async function DashboardLayout({
     redirect(ACCOUNT_SETUP_INCOMPLETE_PATH);
   }
 
+  // Solo mode is just an alternate home page + theme (ClinicTypeToggle routes
+  // "solo" -> /solo, "practice" -> /dashboard) wrapping the SAME underlying
+  // feature pages (/patients, /billing, /inventory, ...) as Enterprise mode --
+  // it is not a separate route tree or a plan/entitlement gate (isSoloClinic
+  // confirmed to be a pure display preference). This used to redirect every
+  // solo-type tenant away from every route under this shared layout, which
+  // made /patients, /billing, /inventory etc. completely unreachable for
+  // them -- including from the Solo home page's own action cards, whose
+  // whole purpose is to link to these exact routes. The dashboard-home-only
+  // version of this redirect now lives in dashboard/page.tsx instead, where
+  // it belongs: visiting the bare /dashboard root still sends a solo tenant
+  // to their own home page, but every other route under this layout is
+  // reachable by both modes as intended.
   const clinicType =
     (ctx.tenant as { clinicType?: string | null }).clinicType ??
     (ctx.tenant as { clinicMode?: string | null }).clinicMode;
-
-  if (isSoloClinic(clinicType)) {
-    redirect("/solo");
-  }
 
   const userRole = requireStaffMemberRole(ctx);
   const spineEnabled = isEncounterSpineEnabled(ctx.tenant);
