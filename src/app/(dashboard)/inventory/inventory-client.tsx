@@ -47,6 +47,7 @@ import {
   distinctCategories,
   filterInventoryListItems,
   inventoryStatusLabel,
+  isCriticalStock,
   isExpiringSoon,
   isLowStock,
   reorderAt,
@@ -125,7 +126,11 @@ export function InventoryClient({
     return sortInventoryListItems(base, sortKey, sortDir) as ItemWithHistory[];
   }, [items, stockFilter, category, search, focusItemId, sortKey, sortDir]);
 
-  const criticalCount = items.filter((i) => i.quantity <= Math.floor(i.reorderLevel / 2)).length;
+  // Shared with isLowStock via one threshold helper (inventory-list-filters.ts) —
+  // this used to be a locally re-derived i.reorderLevel/2 formula that ignored
+  // minStockAlert overrides and the reorderLevel===0 ("not tracked") case,
+  // producing a critical count that could silently drift from the low-stock one.
+  const criticalCount = items.filter((i) => isCriticalStock(i)).length;
 
   function openDialog(type: "add" | "remove" | "history" | "issue", item: ItemWithHistory) {
     setSelected(item);

@@ -34,8 +34,37 @@ export function reorderAt(item: Pick<InventoryListItemLike, "minStockAlert" | "r
   return item.minStockAlert ?? item.reorderLevel;
 }
 
+/**
+ * reorderLevel===0 with no minStockAlert override marks an item that isn't
+ * stock-tracked at all — durable/chairside equipment seeded this way
+ * (standard-tray-catalog.ts) rather than a consumable with a real reorder
+ * point. Without this guard, quantity<=0 (these items are typically seeded
+ * at quantity 0 too, since nothing decrements a count that is never kept)
+ * makes isLowStock/isCriticalStock permanently true for them.
+ */
+function isUntracked(
+  item: Pick<InventoryListItemLike, "minStockAlert" | "reorderLevel">,
+) {
+  return (
+    item.reorderLevel === 0 &&
+    (item.minStockAlert === null || item.minStockAlert === undefined)
+  );
+}
+
 export function isLowStock(item: InventoryListItemLike) {
+  if (isUntracked(item)) return false;
   return item.quantity <= reorderAt(item);
+}
+
+/**
+ * Critical = at or below half the reorder point. Uses the same reorderAt()
+ * (so a minStockAlert override is honored) and the same untracked guard as
+ * isLowStock, so "critical" and "low" counts are always derived from one
+ * shared threshold instead of two independently-maintained formulas.
+ */
+export function isCriticalStock(item: InventoryListItemLike) {
+  if (isUntracked(item)) return false;
+  return item.quantity <= Math.floor(reorderAt(item) / 2);
 }
 
 export function isExpiringSoon(item: InventoryListItemLike, now: Date = new Date()) {
