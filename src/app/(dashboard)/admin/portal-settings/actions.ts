@@ -19,6 +19,7 @@ export async function getPortalSettings() {
       portalWelcomeMsg: true,
       portalLogoUrl: true,
       logoUrl: true,
+      subscriptionPlan: true,
     },
   });
   return tenant;

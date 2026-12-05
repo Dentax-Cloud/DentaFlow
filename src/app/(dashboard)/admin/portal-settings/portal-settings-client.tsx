@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { updatePortalSettings } from "./actions";
 import QRCode from "qrcode";
 import { useEffect, useRef } from "react";
+import { PATIENT_PORTAL_PLAN_MESSAGE } from "@/lib/portal/portal-plan";
 
 type Settings = {
   slug: string;
@@ -20,20 +21,29 @@ type Settings = {
 export default function PortalSettingsClient({
   settings,
   portalUrl,
+  entitled,
 }: {
   settings: Settings;
   portalUrl: string;
+  entitled: boolean;
 }) {
   const [form, setForm] = useState(settings);
+  // Tracks the *persisted* enabled state (what patients actually experience right
+  // now), separate from the draft `form.portalEnabled` toggle, so the QR/URL
+  // below only ever reflects what is actually live — never an unsaved draft.
+  const [savedEnabled, setSavedEnabled] = useState(settings.portalEnabled);
   const [message, setMessage] = useState("");
   const [isPending, startTransition] = useTransition();
   const qrRef = useRef<HTMLCanvasElement>(null);
 
+  const isLive = entitled && savedEnabled;
+  const hasUnsavedToggle = form.portalEnabled !== savedEnabled;
+
   useEffect(() => {
-    if (qrRef.current) {
+    if (isLive && qrRef.current) {
       void QRCode.toCanvas(qrRef.current, portalUrl, { width: 160, margin: 1 });
     }
-  }, [portalUrl]);
+  }, [isLive, portalUrl]);
 
   function toggle(key: keyof Settings, value: boolean | number | string) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -51,6 +61,7 @@ export default function PortalSettingsClient({
         portalWelcomeMsg: form.portalWelcomeMsg ?? undefined,
         portalLogoUrl: form.portalLogoUrl ?? undefined,
       });
+      setSavedEnabled(form.portalEnabled);
       setMessage("Settings saved");
     });
   }
@@ -64,6 +75,12 @@ export default function PortalSettingsClient({
         </p>
       </div>
 
+      {!entitled && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
+          {PATIENT_PORTAL_PLAN_MESSAGE}
+        </div>
+      )}
+
       <div className="rounded-xl border bg-card p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -73,6 +90,7 @@ export default function PortalSettingsClient({
           <input
             type="checkbox"
             checked={form.portalEnabled}
+            disabled={!entitled}
             onChange={(e) => toggle("portalEnabled", e.target.checked)}
           />
         </div>
@@ -143,10 +161,49 @@ export default function PortalSettingsClient({
       </div>
 
       <div className="rounded-xl border bg-card p-5">
-        <p className="text-sm font-medium">Portal URL</p>
-        <code className="mt-1 block rounded bg-gray-100 px-2 py-1 text-sm">{portalUrl}</code>
-        <canvas ref={qrRef} className="mt-4" />
-        <p className="mt-2 text-xs text-muted-foreground">Patients can scan this QR code to open the portal</p>
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-medium">Portal URL</p>
+          <span
+            className={
+              "rounded-full px-2 py-0.5 text-xs font-medium " +
+              (isLive
+                ? "bg-green-100 text-green-700"
+                : "bg-gray-200 text-gray-600")
+            }
+          >
+            {!entitled ? "Not in plan" : isLive ? "Live" : "Disabled"}
+          </span>
+        </div>
+
+        {isLive ? (
+          <>
+            <code className="mt-1 block rounded bg-gray-100 px-2 py-1 text-sm">{portalUrl}</code>
+            <canvas ref={qrRef} className="mt-4" />
+            <p className="mt-2 text-xs text-muted-foreground">
+              Patients can scan this QR code to open the portal
+            </p>
+            <a
+              href={portalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-block text-xs font-medium text-primary underline"
+            >
+              Preview portal in a new tab
+            </a>
+          </>
+        ) : (
+          <div className="mt-2 rounded-lg border border-dashed bg-gray-50 p-4 text-center text-sm text-muted-foreground">
+            {entitled
+              ? "Portal is currently off. Turn on \"Enable patient portal\" above and save to activate — the URL and QR code will appear here once it's live."
+              : "The patient portal isn't included in this clinic's plan, so no URL or QR code is shown."}
+          </div>
+        )}
+
+        {entitled && hasUnsavedToggle && (
+          <p className="mt-3 text-xs font-medium text-amber-600">
+            You have an unsaved change to the portal toggle — click Save settings to apply it.
+          </p>
+        )}
       </div>
 
       {message && <p className="text-sm text-green-600">{message}</p>}

@@ -12,6 +12,7 @@ import { buildPatientFormFields } from "@/lib/countries/patient-form-config";
 import { hasPermission, PERMISSIONS } from "@/lib/rbac/permissions";
 import { requireStaffMemberRole } from "@/lib/rbac/staff-role";
 import { mapPatientToFormValues } from "@/lib/tenant/sync-country-profile";
+import { tenantHasPatientPortalEntitlement } from "@/lib/portal/portal-plan";
 import { PatientDetailClient } from "./PatientDetailClient";
 import { mapPatientTo360Profile } from "./map-patient-360";
 
@@ -116,6 +117,8 @@ export default async function PatientDetailPage({
       tenantCode={ctx.tenant.tenantCode ?? "—"}
       tenantSlug={ctx.tenant.slug}
       clinicPhone={ctx.tenant.phone}
+      portalEnabled={ctx.tenant.portalEnabled}
+      portalEntitled={tenantHasPatientPortalEntitlement(ctx.tenant.subscriptionPlan)}
       uploadsEnabled={await isUploadthingConfigured()}
       showUploadConfigHint={showUploadConfigHint}
       latestPerio={
