@@ -443,15 +443,30 @@ export async function assignCodestoExistingTenant(tenantId: string) {
     include: { branches: true },
   });
   if (!tenant) throw new Error("Tenant not found");
-  if (tenant.tenantCode) return { alreadyDone: true };
 
-  const tenantCode = await generateTenantCode(tenant.countryCode ?? "AE");
-  const globalTenantId = generateGlobalTenantId(tenantCode, tenant.id);
+  // Previously this returned early ({ alreadyDone: true }) whenever the
+  // tenant already had a tenantCode, which also skipped branch-code and
+  // patient-ID backfill below for every tenant that had already been coded
+  // once — i.e. exactly the tenants the Owner-facing "Run migration" button
+  // (id-migration-client.tsx) is meant to help, since a tenant only shows
+  // patientsPending > 0 there if it's past initial provisioning. The button
+  // reported "Migration complete" with zero effect for those tenants. Only
+  // the tenantCode/globalTenantId assignment itself is genuinely one-time;
+  // branch-code and patient-ID backfill must still run every time so newly
+  // added branches/patients (or ones missed by an earlier partial run) get
+  // picked up.
+  let tenantCode = tenant.tenantCode;
+  let globalTenantId = tenant.globalTenantId;
 
-  await db.tenant.update({
-    where: { id: tenantId },
-    data: { tenantCode, globalTenantId },
-  });
+  if (!tenantCode) {
+    tenantCode = await generateTenantCode(tenant.countryCode ?? "AE");
+    globalTenantId = generateGlobalTenantId(tenantCode, tenant.id);
+
+    await db.tenant.update({
+      where: { id: tenantId },
+      data: { tenantCode, globalTenantId },
+    });
+  }
 
   for (const branch of tenant.branches) {
     if (branch.branchCode) continue;
@@ -475,7 +490,7 @@ export async function assignCodestoExistingTenant(tenantId: string) {
   });
 
   const defaultBranch = branches[0];
-  if (!defaultBranch) return { tenantCode, patientsUpdated: 0 };
+  if (!defaultBranch) return { tenantCode, globalTenantId, patientsUpdated: 0 };
 
   const patients = await db.patient.findMany({
     where: { tenantId, patientId: null },
