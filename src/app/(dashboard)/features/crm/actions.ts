@@ -11,7 +11,10 @@ import { PERMISSIONS } from "@/lib/rbac/permissions";
 import { tenantWhere } from "@/lib/tenant/scoped";
 import { requireTenantContext } from "@/lib/tenant/context";
 import { sendMail } from "@/lib/mail";
-import { overdueRecallWhere } from "@/lib/recall/queue";
+import {
+  executeCampaignSend,
+  getTargetPatientsForTenant,
+} from "@/lib/crm/campaign-dispatch";
 import type { CampaignAudience } from "./crm-types";
 
 async function requireCrmPlan(ctx: Awaited<ReturnType<typeof import("@/lib/tenant/context").requireTenantContext>>) {
@@ -24,58 +27,17 @@ async function requireCrmPlan(ctx: Awaited<ReturnType<typeof import("@/lib/tenan
  * this should join against `ConsentRecord`, but that model is encounter-
  * scoped clinical/procedure consent (`encounterId`, `procedureLineId`) with
  * no `patientId` FK at all — it has no concept of a patient-level marketing
- * preference and isn't the right source for this. Real filtering now runs
- * against `Patient.marketingOptOut` (default false, decided and added for
- * this fix), set per-patient from the patient detail page. A patient who
- * has opted out is excluded from every audience below, including the
- * OVERDUE_RECALL path (which doesn't go through `base` since it starts
- * from `Recall` rows and includes each patient directly).
+ * preference and isn't the right source for this. Real filtering runs
+ * against `Patient.marketingOptOut` (default false). The actual filtering
+ * logic lives in `@/lib/crm/campaign-dispatch` (a plain lib module, not a
+ * server action) so the background worker can call it too, for the
+ * scheduled-dispatch job (F-12) — see that file for why.
  */
 export async function getTargetPatients(
   audience: CampaignAudience | string | null | undefined,
 ) {
   const ctx = await requireTenantContext();
-  const tenantId = ctx.tenantId;
-  const base = { tenantId, deletedAt: null, email: { not: null }, marketingOptOut: false };
-  const sixMonthsAgo = new Date();
-  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-
-  switch (audience) {
-    case "ACTIVE_PATIENTS":
-      return db.patient.findMany({
-        where: {
-          ...base,
-          lastVisitAt: { gte: sixMonthsAgo },
-        },
-      });
-    case "OVERDUE_RECALL": {
-      const recalls = await db.recall.findMany({
-        where: overdueRecallWhere(tenantId),
-        include: { patient: true },
-      });
-      const seen = new Set<string>();
-      return recalls
-        .map((r) => r.patient)
-        .filter(
-          (p) =>
-            p.email &&
-            !p.deletedAt &&
-            !p.marketingOptOut &&
-            !seen.has(p.id) &&
-            seen.add(p.id),
-        );
-    }
-    case "INACTIVE":
-      return db.patient.findMany({
-        where: {
-          ...base,
-          OR: [{ lastVisitAt: null }, { lastVisitAt: { lt: sixMonthsAgo } }],
-        },
-      });
-    case "ALL_PATIENTS":
-    default:
-      return db.patient.findMany({ where: base });
-  }
+  return getTargetPatientsForTenant(ctx.tenantId, audience);
 }
 
 export async function countCampaignAudience(audience: CampaignAudience) {
@@ -117,77 +79,13 @@ export const sendCampaign = createAction({
   schema: z.object({ campaignId: z.string() }),
   permission: (ctx) => requireCrmPlan(ctx),
   handler: async (input, ctx) => {
-    const campaign = await db.campaign.findFirst({
-      where: tenantWhere(ctx.tenant.id, { id: input.campaignId }),
-    });
-    if (!campaign) throw new Error("Campaign not found");
-
-    const patients = await getTargetPatients(campaign.targetAudience);
-    let sent = 0;
-    const failures: Array<{ patientId: string; email: string | null; error: string }> = [];
-
-    // Each recipient is isolated in its own try/catch: previously one bad
-    // address or a transient mail-provider error partway through the list
-    // threw out of the loop entirely, silently abandoning every remaining
-    // recipient with no record of what was or wasn't sent. Now a failure is
-    // tracked (both in the return value and as a "failed" CommunicationLog
-    // row visible on the patient's own timeline) and the send continues.
-    for (const patient of patients) {
-      if (!patient.email) continue;
-      try {
-        if (campaign.channel === CampaignChannel.EMAIL) {
-          await sendMail({
-            to: patient.email,
-            subject: campaign.subject ?? campaign.name,
-            text: campaign.body,
-          });
-        }
-        await db.communicationLog.create({
-          data: {
-            tenantId: ctx.tenant.id,
-            patientId: patient.id,
-            channel: campaign.channel,
-            subject: campaign.name,
-            body: campaign.body,
-            status: "sent",
-            campaignId: campaign.id,
-          },
-        });
-        sent++;
-      } catch (error) {
-        failures.push({
-          patientId: patient.id,
-          email: patient.email,
-          error: error instanceof Error ? error.message : "Unknown error",
-        });
-        await db.communicationLog
-          .create({
-            data: {
-              tenantId: ctx.tenant.id,
-              patientId: patient.id,
-              channel: campaign.channel,
-              subject: campaign.name,
-              body: campaign.body,
-              status: "failed",
-              campaignId: campaign.id,
-            },
-          })
-          .catch(() => null);
-      }
-    }
-
-    await db.campaign.update({
-      where: { id: campaign.id },
-      data: {
-        status: CampaignStatus.COMPLETED,
-        sentAt: new Date(),
-        sentCount: sent,
-        recipientCount: patients.length,
-      },
-    });
-
+    // Shared with the worker's scheduled-dispatch job (F-12) — see
+    // @/lib/crm/campaign-dispatch for the claim semantics that keep a
+    // manual click here and a worker-triggered scheduled send from ever
+    // double-sending the same campaign.
+    const result = await executeCampaignSend(ctx.tenant.id, input.campaignId);
     revalidatePath("/crm");
-    return { sent, failed: failures.length, failures, total: patients.length };
+    return result;
   },
 });
 

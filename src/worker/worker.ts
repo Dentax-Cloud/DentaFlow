@@ -7,6 +7,7 @@
 import {
   AppointmentStatus,
   CampaignChannel,
+  CampaignStatus,
   SubscriptionStatus,
   TenantStatus,
 } from "@prisma/client";
@@ -19,6 +20,10 @@ import { formatClinicTime, resolveClinicTimezone } from "@/lib/datetime/clinic-t
 import { isPrismaUniqueViolation, workerClaimLogId } from "@/worker/claim";
 import { syncMaterialExpiryAlerts } from "@/lib/inventory/material-expiry-alerts";
 import { NEAR_EXPIRY_DAYS } from "@/lib/inventory/lots";
+import {
+  executeCampaignSend,
+  CampaignDispatchSkippedError,
+} from "@/lib/crm/campaign-dispatch";
 
 const REMINDER_INTERVAL_MS = 5 * 60 * 1000;
 const TRIAL_CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -27,6 +32,11 @@ const DAILY_BILLING_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const CHAIRSIDE_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 const STALLED_LINE_ESCALATION_INTERVAL_MS = 60 * 60 * 1000;
 const MATERIAL_EXPIRY_INTERVAL_MS = 24 * 60 * 60 * 1000;
+// Scheduled campaigns (F-12) poll on the same cadence as appointment
+// reminders — they're a "this goes out at a specific time" commitment made
+// by the clinic to its patients, so they shouldn't drift by more than a few
+// minutes from the time the clinic picked.
+const CAMPAIGN_DISPATCH_INTERVAL_MS = 5 * 60 * 1000;
 const REMINDER_WINDOW_MS = 5 * 60 * 1000;
 
 const TRIAL_WARNING_DAYS = [7, 3, 1] as const;
@@ -139,6 +149,7 @@ async function run() {
   setInterval(runChairsideStaleSessionJob, CHAIRSIDE_CLEANUP_INTERVAL_MS);
   setInterval(runStalledProcedureLineEscalationJob, STALLED_LINE_ESCALATION_INTERVAL_MS);
   setInterval(runMaterialExpiryAlertJob, MATERIAL_EXPIRY_INTERVAL_MS);
+  setInterval(runScheduledCampaignDispatchJob, CAMPAIGN_DISPATCH_INTERVAL_MS);
 
   console.log("[worker] Jobs scheduled. Running…");
 }
@@ -153,6 +164,7 @@ async function runAllJobs() {
     runChairsideStaleSessionJob(),
     runStalledProcedureLineEscalationJob(),
     runMaterialExpiryAlertJob(),
+    runScheduledCampaignDispatchJob(),
   ]);
 }
 
@@ -564,6 +576,56 @@ async function runMaterialExpiryAlertJob() {
     }
   } catch (err) {
     console.error("[worker] material expiry alert job failed:", err);
+  }
+}
+
+/**
+ * Promotes SCHEDULED campaigns to sent once their `scheduledAt` time has
+ * passed (F-12). Before this job existed, "Scheduled" was purely a label
+ * set at campaign-creation time with nothing anywhere acting on it later —
+ * a campaign scheduled for tomorrow would just sit at SCHEDULED forever
+ * unless a human opened it and clicked "Send now".
+ *
+ * Dispatch itself (claim, per-recipient send/failure tracking, final
+ * status) lives in `@/lib/crm/campaign-dispatch` so this job and the
+ * manual "Send now" action share one implementation. The atomic claim
+ * inside `executeCampaignSend` means a campaign already picked up by a
+ * manual click (or a previous poll, if this job somehow overlaps itself)
+ * is skipped here rather than sent twice.
+ */
+async function runScheduledCampaignDispatchJob() {
+  try {
+    const due = await db.campaign.findMany({
+      where: {
+        status: CampaignStatus.SCHEDULED,
+        scheduledAt: { lte: new Date() },
+      },
+      select: { id: true, tenantId: true },
+    });
+
+    let dispatched = 0;
+    for (const { id, tenantId } of due) {
+      try {
+        const result = await executeCampaignSend(tenantId, id);
+        dispatched++;
+        console.log(
+          `[worker] campaign ${id} dispatched: ${result.sent} sent, ${result.failed} failed, ${result.total} total`,
+        );
+      } catch (err) {
+        if (err instanceof CampaignDispatchSkippedError) {
+          // Already claimed by a manual "Send now" click or a previous
+          // poll — not an error, nothing to do.
+          continue;
+        }
+        console.error(`[worker] scheduled campaign dispatch failed for ${id}:`, err);
+      }
+    }
+
+    if (dispatched > 0) {
+      console.log(`[worker] Scheduled campaigns dispatched: ${dispatched}`);
+    }
+  } catch (err) {
+    console.error("[worker] scheduled campaign dispatch job failed:", err);
   }
 }
 
