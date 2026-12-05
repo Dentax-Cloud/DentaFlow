@@ -42,8 +42,9 @@ export default async function DashboardLayout({
     redirect(ACCOUNT_SETUP_INCOMPLETE_PATH);
   }
 
-  // Solo mode is just an alternate home page + theme (ClinicTypeToggle routes
-  // "solo" -> /solo, "practice" -> /dashboard) wrapping the SAME underlying
+  // Solo mode is just an alternate home page + theme (clinic type, changed
+  // only by a superadmin, routes "solo" -> /solo, "practice" -> /dashboard)
+  // wrapping the SAME underlying
   // feature pages (/patients, /billing, /inventory, ...) as Enterprise mode --
   // it is not a separate route tree or a plan/entitlement gate (isSoloClinic
   // confirmed to be a pure display preference). This used to redirect every

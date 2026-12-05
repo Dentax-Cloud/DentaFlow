@@ -9,7 +9,7 @@ export function isSoloClinic(clinicType: string | null | undefined): boolean {
   return normalizeClinicType(clinicType) === "solo";
 }
 
-/** Display label matching the in-app Solo/Enterprise mode wording (see clinic-type-toggle.tsx). */
+/** Display label matching the in-app Solo/Enterprise mode wording (see the superadmin tenant-detail clinic mode control). */
 export function getClinicTypeLabel(value: string | null | undefined): "Solo" | "Enterprise" {
   return isSoloClinic(value) ? "Solo" : "Enterprise";
 }

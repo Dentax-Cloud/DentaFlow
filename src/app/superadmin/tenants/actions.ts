@@ -1,6 +1,7 @@
 "use server";
 
 import { requireSuperAdmin } from "@/lib/auth";
+import type { ClinicType } from "@/lib/clinic-type";
 import { setTenantActive } from "@/lib/super-admin/queries";
 import { deleteTenantAccount } from "@/lib/tenant/delete-account";
 import {
@@ -184,6 +185,50 @@ export async function deleteTenantAccountAction(
 
   revalidatePath("/superadmin/tenants");
   revalidatePath(`/superadmin/tenants/${tenantId}`);
+}
+
+/**
+ * Superadmin-only: changes a tenant's clinic type (Solo vs Enterprise mode).
+ * This is purely a home-page/theme preference (see src/lib/clinic-type.ts) —
+ * not a subscription or entitlement gate — but per project convention,
+ * changing it is restricted to superadmins and enforced here server-side,
+ * not just hidden in tenant-facing UI. Tenants can no longer change this
+ * themselves (the old self-service toggle and its action were removed).
+ */
+export async function updateClinicTypeAction(
+  tenantId: string,
+  clinicType: ClinicType,
+  _formData?: FormData,
+): Promise<void> {
+  await requireSuperAdmin();
+
+  const value = clinicType === "solo" ? "solo" : "practice";
+
+  await db.tenant.update({
+    where: { id: tenantId },
+    data: { clinicType: value },
+  });
+
+  await db.auditLog
+    .create({
+      data: {
+        tenantId,
+        action: "UPDATE",
+        entity: "Tenant",
+        entityId: tenantId,
+        metadata: {
+          type: "CLINIC_TYPE_UPDATED",
+          clinicType: value,
+          reason: "Changed by superadmin",
+        },
+      },
+    })
+    .catch(() => null);
+
+  revalidatePath("/superadmin/tenants");
+  revalidatePath(`/superadmin/tenants/${tenantId}`);
+  revalidatePath("/solo");
+  revalidatePath("/dashboard");
 }
 
 /** Form action wrapper for plan updates from the tenants table. */

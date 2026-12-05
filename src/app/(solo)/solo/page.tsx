@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { getTenantContext } from "@/lib/tenant/context";
-import { ClinicTypeToggle } from "@/components/layout/clinic-type-toggle";
-import { normalizeClinicType } from "@/lib/clinic-type";
 
 const ACTIONS = [
   {
@@ -44,10 +42,6 @@ const ACTIONS = [
 
 export default async function SoloTodayPage() {
   const ctx = await getTenantContext();
-  const clinicType = normalizeClinicType(
-    (ctx?.tenant as { clinicType?: string | null } | undefined)?.clinicType ??
-      (ctx?.tenant as { clinicMode?: string | null } | undefined)?.clinicMode,
-  );
   const clinicName = ctx?.tenant.name ?? "Your clinic";
 
   return (
@@ -58,7 +52,6 @@ export default async function SoloTodayPage() {
           <h2 className="text-3xl font-bold tracking-tight text-foreground">Today at {clinicName}</h2>
           <p className="mt-1 text-sm text-muted-foreground">Your solo clinic action hub — book, treat, and bill from one place.</p>
         </div>
-        <ClinicTypeToggle current={clinicType} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

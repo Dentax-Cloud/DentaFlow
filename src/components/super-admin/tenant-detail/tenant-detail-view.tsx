@@ -27,10 +27,11 @@ import {
   deleteTenantAccountAction,
   reinstateTenantAction,
   suspendTenantAction,
+  updateClinicTypeAction,
 } from "@/app/superadmin/tenants/actions";
 import { DeleteTenantAccountButton } from "@/components/super-admin/delete-tenant-account-button";
 import { ResetOwnerPasswordButton } from "@/components/super-admin/reset-owner-password-button";
-import { getClinicTypeLabel } from "@/lib/clinic-type";
+import { getClinicTypeLabel, isSoloClinic } from "@/lib/clinic-type";
 
 type OwnerInfo = {
   name: string;
@@ -388,6 +389,7 @@ export function TenantDetailView({
             value={tenant.onboardingCompleted ? "Yes" : "No"}
           />
           <DetailField label="Clinic status" value={tenant.status} />
+          <DetailField label="Clinic mode" value={getClinicTypeLabel(tenant.clinicType)} />
           {tenant.status === "SUSPENDED" && (
             <>
               <DetailField
@@ -402,6 +404,27 @@ export function TenantDetailView({
               />
             </>
           )}
+        </div>
+
+        <div className="mt-6 rounded-lg border border-white/10 bg-white/5 p-4">
+          <p className="mb-1 text-sm font-medium text-zinc-300">Clinic mode</p>
+          <p className="mb-3 text-sm text-zinc-500">
+            Solo mode shows a simplified single-dentist home screen; Enterprise mode shows
+            the full practice dashboard. This only changes which home screen and theme the
+            clinic sees — it does not affect features, limits, or billing. Only superadmins
+            can change this.
+          </p>
+          <form
+            action={updateClinicTypeAction.bind(
+              null,
+              tenant.id,
+              isSoloClinic(tenant.clinicType) ? "practice" : "solo",
+            )}
+          >
+            <Button type="submit" variant="outline">
+              Switch to {isSoloClinic(tenant.clinicType) ? "Enterprise" : "Solo"} mode
+            </Button>
+          </form>
         </div>
       </DetailSection>
 
