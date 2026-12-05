@@ -54,6 +54,9 @@ export function PatientsClient({
     setLoading(false);
     if (result.success) {
       toast.success("Patient created");
+      if (result.data.phoneWarning) {
+        toast.warning(result.data.phoneWarning);
+      }
       setShowForm(false);
       setFormValues({});
       router.refresh();

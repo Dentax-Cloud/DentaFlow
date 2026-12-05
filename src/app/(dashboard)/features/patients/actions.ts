@@ -19,6 +19,30 @@ import {
 } from "@/lib/tenant/sync-country-profile";
 import { sendPatientWelcomeEmail } from "@/lib/email/send-patient-welcome";
 
+/**
+ * Non-blocking duplicate-phone check (F-10): looks for another active patient
+ * in the same tenant already using this phone number. Shared household
+ * numbers (e.g. a parent registering several children) are legitimate, so
+ * this never blocks creation — it only returns a warning string for the UI
+ * to surface as a toast, which the caller can simply ignore. Returns null
+ * when the phone is blank or genuinely unique.
+ */
+export async function findDuplicatePhoneWarning(
+  tenantId: string,
+  phone: string | null | undefined,
+): Promise<string | null> {
+  const trimmed = phone?.trim();
+  if (!trimmed) return null;
+
+  const existing = await db.patient.findFirst({
+    where: { tenantId, phone: trimmed, deletedAt: null },
+    select: { firstName: true, lastName: true, patientNumber: true },
+  });
+  if (!existing) return null;
+
+  return `This phone number is already on file for ${existing.firstName} ${existing.lastName} (${existing.patientNumber}). If that's a different person — e.g. a shared household number — you can ignore this.`;
+}
+
 export async function getPatientFormFieldsForTenant(countryCode: string) {
   const ctx = await requireTenantContext();
   return buildPatientFormFields(ctx.tenantId, countryCode, {
@@ -122,7 +146,12 @@ export const createPatientDynamic = createAction({
 
     await sendPatientWelcomeEmail(ctx.tenant.id, patient);
 
-    return patient;
+    const phoneWarning = await findDuplicatePhoneWarning(
+      ctx.tenant.id,
+      mapped.phone as string | undefined,
+    );
+
+    return { ...patient, phoneWarning };
   },
 });
 
@@ -233,6 +262,8 @@ export const createPatient = createAction({
     const { patientId, patientSeq, branchCode } = await generatePatientId(branch.id);
 
     try {
+      const phoneWarning = await findDuplicatePhoneWarning(ctx.tenant.id, input.phone);
+
       const patient = await db.patient.create({
         data: {
           tenantId: ctx.tenant.id,
@@ -260,7 +291,7 @@ export const createPatient = createAction({
         metadata: { patientName: `${patient.firstName} ${patient.lastName}` },
       });
       await sendPatientWelcomeEmail(ctx.tenant.id, patient);
-      return patient;
+      return { ...patient, phoneWarning };
     } catch (err) {
       console.error("[createPatient]", err);
       throw err;

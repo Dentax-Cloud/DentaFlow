@@ -97,6 +97,9 @@ export function PatientSearchPicker({
       setShowQuickRegister(false);
       setQuickReg(EMPTY_QUICK_REGISTER);
       toast.success("Patient registered");
+      if (p.phoneWarning) {
+        toast.warning(p.phoneWarning);
+      }
     });
   }
 
