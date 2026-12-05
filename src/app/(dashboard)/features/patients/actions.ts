@@ -362,7 +362,7 @@ export async function getPatients(search?: string) {
 export async function getPatientById(id: string) {
   const ctx = await requireTenantContext();
   await requirePermission(PERMISSIONS.patients.read);
-  return db.patient.findFirst({
+  const patient = await db.patient.findFirst({
     where: tenantWhere(ctx.tenantId, { id, deletedAt: null }),
     include: {
       customFieldValues: { include: { field: true } },
@@ -387,4 +387,28 @@ export async function getPatientById(id: string) {
       },
     },
   });
+  if (!patient) return patient;
+
+  // The `appointments` include above is capped to the 10 most recent (any
+  // status) for display, and patient.lastVisitAt is a denormalized field that
+  // at least one write path (direct chairside-to-invoice, which sets
+  // status: "INVOICED" without going through completeVisit()) never updates.
+  // Derive the true last-completed-visit date directly from appointment
+  // history so a patient who has genuinely been seen is never shown "No
+  // visits yet" alongside a nonzero appointment count (confirmed
+  // product-audit finding).
+  const lastCompletedAppointment = await db.appointment.findFirst({
+    where: tenantWhere(ctx.tenantId, {
+      patientId: patient.id,
+      status: { in: ["COMPLETED", "INVOICED"] },
+      deletedAt: null,
+    }),
+    orderBy: { startTime: "desc" },
+    select: { startTime: true },
+  });
+
+  return {
+    ...patient,
+    derivedLastVisitAt: lastCompletedAppointment?.startTime ?? patient.lastVisitAt ?? null,
+  };
 }

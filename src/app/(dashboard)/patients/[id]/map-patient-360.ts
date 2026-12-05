@@ -15,7 +15,13 @@ export type PatientWith360 = Prisma.PatientGetPayload<{
     teeth: { include: { conditions: true } };
     recalls: true;
   };
-}>;
+}> & {
+  /** See getPatientById: the true last-completed/invoiced-visit date, derived
+   * at read time rather than trusted solely from the denormalized
+   * patient.lastVisitAt field. Optional so this type still fits any other
+   * caller that builds a PatientWith360-shaped object without it. */
+  derivedLastVisitAt?: Date | null;
+};
 
 function formatMedicalHistory(value: unknown): string | undefined {
   if (value == null) return undefined;
@@ -80,7 +86,7 @@ export function mapPatientTo360Profile(p: PatientWith360): PatientDetailProfile 
     emergencyPhone: p.emergencyPhone ?? undefined,
     noShowRisk: p.noShowRisk ?? undefined,
     churnRisk: p.churnRisk ?? undefined,
-    lastVisitAt: p.lastVisitAt?.toISOString(),
+    lastVisitAt: (p.derivedLastVisitAt ?? p.lastVisitAt)?.toISOString(),
     nextRecallDue: p.recalls
       .filter((r) => r.status === "PENDING" && !r.completedAt)
       .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())[0]
