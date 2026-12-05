@@ -368,6 +368,39 @@ export const linkPatientPortalUser = createAction({
   },
 });
 
+const setMarketingOptOutSchema = z.object({
+  id: z.string().min(1),
+  optOut: z.boolean(),
+});
+
+/** F-12: lets staff record a patient's marketing-communication preference. */
+export const setPatientMarketingOptOut = createAction({
+  schema: setMarketingOptOutSchema,
+  permission: () => requirePermission(PERMISSIONS.patients.write),
+  handler: async (input, ctx) => {
+    const existing = await db.patient.findFirst({
+      where: tenantWhere(ctx.tenant.id, { id: input.id, deletedAt: null }),
+    });
+    if (!existing) throw new Error("Patient not found");
+
+    const patient = await db.patient.update({
+      where: { id: input.id },
+      data: { marketingOptOut: input.optOut },
+    });
+
+    await createAuditLog({
+      tenantId: ctx.tenant.id,
+      userId: ctx.staffMember?.id ?? ctx.user?.id,
+      action: AuditAction.UPDATE,
+      entity: "Patient",
+      entityId: patient.id,
+      metadata: { marketingOptOut: input.optOut },
+    });
+
+    return patient;
+  },
+});
+
 export async function getPatients(search?: string) {
   const ctx = await requireTenantContext();
   await requirePermission(PERMISSIONS.patients.read);

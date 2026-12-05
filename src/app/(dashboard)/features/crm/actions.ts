@@ -24,22 +24,19 @@ async function requireCrmPlan(ctx: Awaited<ReturnType<typeof import("@/lib/tenan
  * this should join against `ConsentRecord`, but that model is encounter-
  * scoped clinical/procedure consent (`encounterId`, `procedureLineId`) with
  * no `patientId` FK at all — it has no concept of a patient-level marketing
- * preference and isn't the right source for this. There is currently no
- * field anywhere on `Patient` for a marketing opt-out either (confirmed via
- * schema search), so there is nothing real to filter on yet. Filtering
- * `getTargetPatients` against a field that doesn't exist would either fail
- * or silently no-op, which is worse than being explicit about the gap: this
- * needs a small additive schema decision (e.g. `Patient.marketingOptOut
- * Boolean @default(false)`) before real filtering can be implemented, and
- * that's a migration — flagging for a go-ahead rather than guessing at the
- * field name/semantics and applying it unreviewed.
+ * preference and isn't the right source for this. Real filtering now runs
+ * against `Patient.marketingOptOut` (default false, decided and added for
+ * this fix), set per-patient from the patient detail page. A patient who
+ * has opted out is excluded from every audience below, including the
+ * OVERDUE_RECALL path (which doesn't go through `base` since it starts
+ * from `Recall` rows and includes each patient directly).
  */
 export async function getTargetPatients(
   audience: CampaignAudience | string | null | undefined,
 ) {
   const ctx = await requireTenantContext();
   const tenantId = ctx.tenantId;
-  const base = { tenantId, deletedAt: null, email: { not: null } };
+  const base = { tenantId, deletedAt: null, email: { not: null }, marketingOptOut: false };
   const sixMonthsAgo = new Date();
   sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
@@ -59,7 +56,14 @@ export async function getTargetPatients(
       const seen = new Set<string>();
       return recalls
         .map((r) => r.patient)
-        .filter((p) => p.email && !p.deletedAt && !seen.has(p.id) && seen.add(p.id));
+        .filter(
+          (p) =>
+            p.email &&
+            !p.deletedAt &&
+            !p.marketingOptOut &&
+            !seen.has(p.id) &&
+            seen.add(p.id),
+        );
     }
     case "INACTIVE":
       return db.patient.findMany({

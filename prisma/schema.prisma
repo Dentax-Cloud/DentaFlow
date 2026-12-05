@@ -372,6 +372,11 @@ model Patient {
   memberships           PatientMembership[]
   corporateAccount      CorporateAccount?     @relation(fields: [corporateAccountId], references: [id], onDelete: SetNull)
   encounters            Encounter[]
+  /// Patient-level opt-out from marketing communications (CRM campaigns).
+  /// Default false (opted in) matches existing registration behavior —
+  /// this only EXCLUDES a patient once explicitly set, it never implies
+  /// consent that wasn't already there. See F-12.
+  marketingOptOut       Boolean               @default(false)
 
   @@unique([tenantId, patientNumber])
   @@index([tenantId])

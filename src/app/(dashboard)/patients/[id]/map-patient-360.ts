@@ -82,6 +82,7 @@ export function mapPatientTo360Profile(p: PatientWith360): PatientDetailProfile 
     portalUserId: p.portalUserId,
     medications: p.medications ?? [],
     notes: p.notes ?? undefined,
+    marketingOptOut: p.marketingOptOut ?? false,
     emergencyContact: p.emergencyContact ?? undefined,
     emergencyPhone: p.emergencyPhone ?? undefined,
     noShowRisk: p.noShowRisk ?? undefined,

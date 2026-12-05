@@ -36,7 +36,10 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
+import { setPatientMarketingOptOut } from "@/app/(dashboard)/features/patients/actions";
 import { cn, formatDate } from "@/lib/utils";
 import { formatCurrency } from "@/lib/countries";
 import { IMAGE_TYPE_CONFIG, PHOTO_CATEGORY_CONFIG, type ImageType, type PhotoCategory } from "@/lib/clinical/image-types";
@@ -97,6 +100,7 @@ export interface PatientDetailProfile {
   portalUserId?: string | null;
   medications?: string[];
   notes?: string | null;
+  marketingOptOut?: boolean;
   emergencyContact?: string | null;
   emergencyPhone?: string | null;
   noShowRisk?: string | null;
@@ -323,6 +327,25 @@ export function PatientDetailClient({
   const [labelOpen, setLabelOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [editingProfile, setEditingProfile] = useState(startInEditMode);
+  const [marketingOptOut, setMarketingOptOutState] = useState(
+    patient.marketingOptOut ?? false,
+  );
+
+  async function handleMarketingOptOutChange(optOut: boolean) {
+    const previous = marketingOptOut;
+    setMarketingOptOutState(optOut);
+    const result = await setPatientMarketingOptOut({ id: patient.id, optOut });
+    if (!result.success) {
+      setMarketingOptOutState(previous);
+      toast.error(result.error);
+      return;
+    }
+    toast.success(
+      optOut
+        ? "Opted out of marketing communications"
+        : "Opted in to marketing communications",
+    );
+  }
 
   const fullName = `${patient.firstName} ${patient.lastName}`;
   const age = computeAge(patient.dateOfBirth);
@@ -652,6 +675,30 @@ export function PatientDetailClient({
                     )}
                     {patient.gender && (
                       <InfoRow icon={User} label="Gender" value={patient.gender} />
+                    )}
+                    {canWrite && (
+                      <div className="flex items-center justify-between rounded-lg border px-3 py-2">
+                        <div>
+                          <Label
+                            htmlFor="marketing-opt-out"
+                            className="text-sm font-medium"
+                          >
+                            Marketing communications
+                          </Label>
+                          <p className="text-xs text-muted-foreground">
+                            {marketingOptOut
+                              ? "Opted out — excluded from CRM campaigns"
+                              : "Opted in — included in CRM campaigns"}
+                          </p>
+                        </div>
+                        <Switch
+                          id="marketing-opt-out"
+                          checked={!marketingOptOut}
+                          onCheckedChange={(checked) =>
+                            handleMarketingOptOutChange(!checked)
+                          }
+                        />
+                      </div>
                     )}
                   </CardContent>
                 </Card>
