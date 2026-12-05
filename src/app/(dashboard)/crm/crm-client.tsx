@@ -122,10 +122,15 @@ export function CrmClient({
     const result = await sendCampaign({ campaignId });
     setSendingId(null);
     if (result.success) {
-      toast.success(`Sent to ${result.data.sent} patients`);
+      const { sent, failed } = result.data;
+      toast[failed > 0 ? "warning" : "success"](
+        failed > 0
+          ? `Sent to ${sent} patients, ${failed} failed — see communication log`
+          : `Sent to ${sent} patients`,
+      );
       setCampaigns((prev) =>
         prev.map((c) =>
-          c.id === campaignId ? { ...c, status: "COMPLETED", sentCount: result.data.sent } : c,
+          c.id === campaignId ? { ...c, status: "COMPLETED", sentCount: sent } : c,
         ),
       );
     } else {
@@ -217,7 +222,18 @@ export function CrmClient({
               </div>
               <div className="flex items-center gap-2">
                 <Badge>{c.status}</Badge>
-                {c.status === "DRAFT" && (
+                {c.status === "SCHEDULED" && (
+                  // There is no dispatch worker that promotes a SCHEDULED
+                  // campaign at its scheduledAt time (a larger follow-up,
+                  // tracked separately) — scheduledAt is informational only
+                  // today, so without this it would otherwise sit
+                  // unreachable forever since the Send button used to only
+                  // render for DRAFT.
+                  <span className="text-xs text-muted-foreground">
+                    Manual send required
+                  </span>
+                )}
+                {(c.status === "DRAFT" || c.status === "SCHEDULED") && (
                   <Button
                     size="sm"
                     variant="outline"

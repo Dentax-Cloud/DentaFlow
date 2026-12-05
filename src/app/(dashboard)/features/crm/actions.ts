@@ -19,6 +19,21 @@ async function requireCrmPlan(ctx: Awaited<ReturnType<typeof import("@/lib/tenan
   assertPlanFeature(ctx, "crm");
 }
 
+/**
+ * Consent/opt-out filtering (F-12): the original audit's finding assumed
+ * this should join against `ConsentRecord`, but that model is encounter-
+ * scoped clinical/procedure consent (`encounterId`, `procedureLineId`) with
+ * no `patientId` FK at all — it has no concept of a patient-level marketing
+ * preference and isn't the right source for this. There is currently no
+ * field anywhere on `Patient` for a marketing opt-out either (confirmed via
+ * schema search), so there is nothing real to filter on yet. Filtering
+ * `getTargetPatients` against a field that doesn't exist would either fail
+ * or silently no-op, which is worse than being explicit about the gap: this
+ * needs a small additive schema decision (e.g. `Patient.marketingOptOut
+ * Boolean @default(false)`) before real filtering can be implemented, and
+ * that's a migration — flagging for a go-ahead rather than guessing at the
+ * field name/semantics and applying it unreviewed.
+ */
 export async function getTargetPatients(
   audience: CampaignAudience | string | null | undefined,
 ) {
@@ -105,28 +120,56 @@ export const sendCampaign = createAction({
 
     const patients = await getTargetPatients(campaign.targetAudience);
     let sent = 0;
+    const failures: Array<{ patientId: string; email: string | null; error: string }> = [];
 
+    // Each recipient is isolated in its own try/catch: previously one bad
+    // address or a transient mail-provider error partway through the list
+    // threw out of the loop entirely, silently abandoning every remaining
+    // recipient with no record of what was or wasn't sent. Now a failure is
+    // tracked (both in the return value and as a "failed" CommunicationLog
+    // row visible on the patient's own timeline) and the send continues.
     for (const patient of patients) {
       if (!patient.email) continue;
-      if (campaign.channel === CampaignChannel.EMAIL) {
-        await sendMail({
-          to: patient.email,
-          subject: campaign.subject ?? campaign.name,
-          text: campaign.body,
+      try {
+        if (campaign.channel === CampaignChannel.EMAIL) {
+          await sendMail({
+            to: patient.email,
+            subject: campaign.subject ?? campaign.name,
+            text: campaign.body,
+          });
+        }
+        await db.communicationLog.create({
+          data: {
+            tenantId: ctx.tenant.id,
+            patientId: patient.id,
+            channel: campaign.channel,
+            subject: campaign.name,
+            body: campaign.body,
+            status: "sent",
+            campaignId: campaign.id,
+          },
         });
-      }
-      await db.communicationLog.create({
-        data: {
-          tenantId: ctx.tenant.id,
+        sent++;
+      } catch (error) {
+        failures.push({
           patientId: patient.id,
-          channel: campaign.channel,
-          subject: campaign.name,
-          body: campaign.body,
-          status: "sent",
-          campaignId: campaign.id,
-        },
-      });
-      sent++;
+          email: patient.email,
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
+        await db.communicationLog
+          .create({
+            data: {
+              tenantId: ctx.tenant.id,
+              patientId: patient.id,
+              channel: campaign.channel,
+              subject: campaign.name,
+              body: campaign.body,
+              status: "failed",
+              campaignId: campaign.id,
+            },
+          })
+          .catch(() => null);
+      }
     }
 
     await db.campaign.update({
@@ -140,7 +183,7 @@ export const sendCampaign = createAction({
     });
 
     revalidatePath("/crm");
-    return { sent, total: patients.length };
+    return { sent, failed: failures.length, failures, total: patients.length };
   },
 });
 
