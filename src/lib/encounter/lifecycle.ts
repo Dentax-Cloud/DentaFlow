@@ -81,10 +81,18 @@ export async function createEncounterFromAppointment(
   if (!appointment?.patientId) {
     throw new Error("Appointment not found or missing patient.");
   }
+  // Captured in its own const: TypeScript's null-narrowing above does not
+  // carry through into the db.$transaction(async (tx) => {...}) closure
+  // below (narrowing on a property access is not preserved across a
+  // function boundary, even for a captured outer const) -- without this,
+  // appointment.patientId reverts to its declared `string | null` inside
+  // the closure and fails a real `tsc`/`next build` type-check, even
+  // though the value is already guaranteed non-null by this point.
+  const patientId = appointment.patientId;
 
   const treatmentPlanId = await resolveTreatmentPlanId({
     tenantId: params.tenantId,
-    patientId: appointment.patientId,
+    patientId,
     appointmentId: appointment.id,
     walkIn: params.walkIn,
   });
@@ -118,7 +126,7 @@ export async function createEncounterFromAppointment(
     return createEncounterAudited(
       {
         tenant: { connect: { id: params.tenantId } },
-        patient: { connect: { id: appointment.patientId } },
+        patient: { connect: { id: patientId } },
         appointment: { connect: { id: appointment.id } },
         ...(treatmentPlanId
           ? { treatmentPlan: { connect: { id: treatmentPlanId } } }
