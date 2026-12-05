@@ -83,23 +83,17 @@ const VERIFICATION_STATUSES = [
   "EXPIRED",
 ] as const;
 
-const INVENTORY_TEMPLATES = [
-  { sku: "TD-GLOVES", name: "Nitrile Gloves (Box)", category: "CONSUMABLE", unit: "BOX", baseQty: 25 },
-  { sku: "TD-MASKS", name: "Surgical Masks (Box)", category: "CONSUMABLE", unit: "BOX", baseQty: 20 },
-  { sku: "TD-ANESTH", name: "Lidocaine Cartridges", category: "CONSUMABLE", unit: "PCS", baseQty: 80 },
-  { sku: "TD-COMP", name: "Composite Resin A2", category: "CONSUMABLE", unit: "SYRINGE", baseQty: 15 },
-  { sku: "TD-BOND", name: "Dental Bonding Agent", category: "CONSUMABLE", unit: "BOTTLE", baseQty: 8 },
-  { sku: "TD-GAUZE", name: "Sterile Gauze Packs", category: "CONSUMABLE", unit: "PACK", baseQty: 40 },
-  { sku: "TD-AMOX", name: "Amoxicillin 500mg", category: "MEDICINE", unit: "BOX", baseQty: 12 },
-  { sku: "TD-IBU", name: "Ibuprofen 400mg", category: "MEDICINE", unit: "BOX", baseQty: 18 },
-  { sku: "TD-PARAC", name: "Paracetamol 500mg", category: "MEDICINE", unit: "BOX", baseQty: 22 },
-  { sku: "TD-CHLOR", name: "Chlorhexidine Mouthwash", category: "MEDICINE", unit: "BOTTLE", baseQty: 10 },
-  { sku: "TD-ETCH", name: "Phosphoric Acid Etchant", category: "CONSUMABLE", unit: "BOTTLE", baseQty: 6 },
-  { sku: "TD-IMP", name: "Impression Material", category: "CONSUMABLE", unit: "CARTRIDGE", baseQty: 9 },
-  { sku: "TD-FLOSS", name: "Dental Floss (Patient Packs)", category: "CONSUMABLE", unit: "PACK", baseQty: 30 },
-  { sku: "TD-TEMP", name: "Temporary Filling Material", category: "CONSUMABLE", unit: "TUBE", baseQty: 7 },
-  { sku: "TD-SEAL", name: "Pit & Fissure Sealant", category: "CONSUMABLE", unit: "SYRINGE", baseQty: 5 },
-];
+// F-08: this used to be a second, independently-maintained inventory
+// catalog ("TD-*" SKUs), created here in ADDITION to the real standard
+// tray catalog (seedStandardTrayTemplates, below) — guaranteeing
+// near-duplicate items for every synthetic test tenant (e.g. "Nitrile
+// Gloves (Box)" here alongside "Disposable Nitrile Gloves (Box)" from the
+// standard catalog). Removed in favor of the one real catalog; the
+// low-stock / near-expiry demo showcase these SKUs existed for is now
+// done by nudging a couple of the real catalog's own items instead — see
+// LOW_STOCK_DEMO_SKUS / NEAR_EXPIRY_DEMO_SKUS below.
+const LOW_STOCK_DEMO_SKUS = ["TRAY-GAUZE", "TRAY-COTTON-ROLL"];
+const NEAR_EXPIRY_DEMO_SKUS = ["INV-ANESTHETIC", "TRAY-AMOX", "TRAY-IBUPROFEN"];
 
 let globalChairsideOrphanId: string | undefined;
 let globalChairsideActiveId: string | undefined;
@@ -478,30 +472,8 @@ async function seedTenant(clinic: TestClinicDef, index: number): Promise<TenantS
     }
   }
 
-  const itemCount = pickInt(rng, 8, 15);
-  const templates = INVENTORY_TEMPLATES.slice(0, itemCount);
-  for (const [i, tmpl] of templates.entries()) {
-    const isLowStock = i < 2;
-    const isNearExpiry = i < 3;
-    await db.inventoryItem.create({
-      data: {
-        tenantId,
-        sku: `${tmpl.sku}-${clinic.slug.slice(-6)}`,
-        name: tmpl.name,
-        category: tmpl.category,
-        unit: tmpl.unit,
-        quantity: isLowStock ? 2 : tmpl.baseQty + pickInt(rng, 0, 10),
-        reorderLevel: 10,
-        cost: 10 + pickInt(rng, 5, 50),
-        expiryDate: isNearExpiry
-          ? addDays(new Date(), pickInt(rng, 5, 28))
-          : addDays(new Date(), 180 + pickInt(rng, 30, 365)),
-        trackByExpiry: true,
-        minStockAlert: 5,
-      },
-    });
-  }
-
+  // F-08: seeds the real, shared standard tray catalog (same one real
+  // tenants get) instead of a second, duplicate-prone one.
   const traySeed = await seedStandardTrayTemplates(tenantId);
   if (traySeed.templatesCreated > 0) {
     console.log(
@@ -509,6 +481,23 @@ async function seedTenant(clinic: TestClinicDef, index: number): Promise<TenantS
         `${traySeed.inventoryCreated} standard inventory SKUs added`,
     );
   }
+
+  // Demo showcase: nudge a couple of the tenant's real standard-catalog
+  // items into "low stock" / "near expiry" states so inventory
+  // dashboards/alerts have something to show for synthetic test tenants —
+  // by SKU, against the items seedStandardTrayTemplates just created,
+  // rather than inventing a second catalog (F-08).
+  await db.inventoryItem.updateMany({
+    where: { tenantId, sku: { in: LOW_STOCK_DEMO_SKUS } },
+    data: { quantity: 2 },
+  });
+  await db.inventoryItem.updateMany({
+    where: { tenantId, sku: { in: NEAR_EXPIRY_DEMO_SKUS } },
+    data: {
+      trackByExpiry: true,
+      expiryDate: addDays(new Date(), pickInt(rng, 5, 28)),
+    },
+  });
 
   let appointmentCount = 0;
   let canceledLeft = index === 0 ? 1 : 0;
