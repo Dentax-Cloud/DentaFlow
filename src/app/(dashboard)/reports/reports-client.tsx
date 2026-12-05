@@ -71,9 +71,11 @@ export function ReportsClient({
       ["Metric", "Value"],
       ["Today's Appointments", String(kpis.todayAppointments)],
       ["Completed Today", String(kpis.completedToday)],
-      ["Pending Invoices", String(kpis.pendingInvoices)],
+      ["Pending Invoices (excl. drafts)", String(kpis.pendingInvoices)],
+      ["Draft Invoices", String(kpis.draftInvoices)],
+      ["Draft Invoices Total", String(kpis.draftInvoicesTotal)],
       ["Billed Revenue This Month", String(kpis.revenueThisMonth)],
-      ["Chair Utilization %", String(kpis.chairUtilization)],
+      ["Chair Utilization %", kpis.chairUtilization === null ? "N/A" : String(kpis.chairUtilization)],
       ["Patient Count", String(kpis.patientCount)],
     ]);
   }
@@ -158,10 +160,11 @@ export function ReportsClient({
           {[
             { label: "Billed revenue (MTD)", value: money(kpis.revenueThisMonth) },
             { label: "Patients", value: kpis.patientCount },
-            { label: "Chair utilization", value: `${kpis.chairUtilization}%` },
+            { label: "Chair utilization (today)", value: kpis.chairUtilization === null ? "N/A" : `${kpis.chairUtilization}%` },
             { label: "Appointments today", value: kpis.todayAppointments },
             { label: "Completed today", value: kpis.completedToday },
-            { label: "Pending invoices", value: kpis.pendingInvoices },
+            { label: "Pending invoices (excl. drafts)", value: kpis.pendingInvoices },
+            { label: "Draft invoices", value: `${kpis.draftInvoices} (${money(kpis.draftInvoicesTotal)})` },
           ].map((item) => (
             <Card key={item.label}>
               <CardHeader>

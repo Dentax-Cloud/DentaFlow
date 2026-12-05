@@ -47,7 +47,7 @@ export default async function DashboardPage() {
           completedToday: 0,
           pendingInvoices: 0,
           revenueThisMonth: 0,
-          chairUtilization: 0,
+          chairUtilization: null,
           patientCount: 0,
           inChairNow: 0,
           totalChairs: 0,

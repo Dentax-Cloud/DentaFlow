@@ -31,8 +31,10 @@ type KPIs = {
   todayAppointments: number;
   completedToday: number;
   pendingInvoices: number;
+  draftInvoices: number;
+  draftInvoicesTotal: number;
   revenueThisMonth: number;
-  chairUtilization: number;
+  chairUtilization: number | null;
   patientCount: number;
   inChairNow: number;
   totalChairs: number;
@@ -117,9 +119,12 @@ export function DashboardClient({
       icon: Calendar,
     },
     {
-      title: "Chair utilization",
-      value: `${kpis.chairUtilization}%`,
-      sub: `${kpis.inChairNow}/${kpis.totalChairs} chairs in use`,
+      title: "Chair utilization (today)",
+      value: kpis.chairUtilization === null ? "N/A" : `${kpis.chairUtilization}%`,
+      sub:
+        kpis.chairUtilization === null
+          ? "No chairs configured"
+          : `${kpis.inChairNow}/${kpis.totalChairs} chairs occupied now`,
       icon: Armchair,
     },
     {
@@ -131,7 +136,13 @@ export function DashboardClient({
     {
       title: "Pending invoices",
       value: kpis.pendingInvoices,
-      sub: "Awaiting payment",
+      sub: "Awaiting payment (excl. drafts)",
+      icon: FileText,
+    },
+    {
+      title: "Draft invoices",
+      value: kpis.draftInvoices,
+      sub: `${formatCurrency(kpis.draftInvoicesTotal, countryCode)} not yet sent`,
       icon: FileText,
     },
     {
@@ -189,13 +200,25 @@ export function DashboardClient({
         )}
 
       {isFinanceView && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Pending invoices</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{kpis.pendingInvoices}</div>
+              <p className="text-xs text-muted-foreground">Awaiting payment (excl. drafts)</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium">Draft invoices</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{kpis.draftInvoices}</div>
+              <p className="text-xs text-muted-foreground">
+                {formatCurrency(kpis.draftInvoicesTotal, countryCode)} not yet sent
+              </p>
             </CardContent>
           </Card>
           <Card>
@@ -296,7 +319,9 @@ export function DashboardClient({
                 {kpis.inChairNow}/{kpis.totalChairs}
               </div>
               <p className="text-xs text-muted-foreground">
-                {kpis.chairUtilization}% utilization
+                {kpis.chairUtilization === null
+                  ? "No chairs configured"
+                  : `${kpis.chairUtilization}% utilization today`}
               </p>
             </CardContent>
           </Card>
@@ -327,6 +352,7 @@ export function DashboardClient({
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{kpis.pendingInvoices}</div>
+              <p className="text-xs text-muted-foreground">Excl. drafts</p>
             </CardContent>
           </Card>
         </div>

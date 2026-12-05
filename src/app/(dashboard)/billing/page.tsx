@@ -10,6 +10,7 @@ export default async function BillingPage() {
   const ctx = await requireRouteAccess("billing", "read");
   const role = requireStaffMemberRole(ctx);
   const canWrite = hasPermission(role, PERMISSIONS.billing.write);
+  const canCollectPayment = hasPermission(role, PERMISSIONS.billing_collect.write);
   const [invoices, patients, procedures] = await Promise.all([
     getInvoices(),
     getPatients(),
@@ -27,6 +28,7 @@ export default async function BillingPage() {
       procedures={procedures.map(serializeDecimal)}
       countryCode={ctx.tenant.countryCode}
       canWrite={canWrite}
+      canCollectPayment={canCollectPayment}
     />
   );
 }

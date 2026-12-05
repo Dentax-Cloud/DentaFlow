@@ -57,6 +57,8 @@ type Props = {
   procedures: ProcedureCatalog[];
   countryCode: string;
   canWrite?: boolean;
+  /** Narrow front-desk capability: record a payment without full billing write access. */
+  canCollectPayment?: boolean;
 };
 
 export function BillingClient({
@@ -65,6 +67,7 @@ export function BillingClient({
   procedures,
   countryCode,
   canWrite = false,
+  canCollectPayment = false,
 }: Props) {
   const router = useRouter();
   const money = (amount: number) => formatCurrency(amount, countryCode);
@@ -94,6 +97,20 @@ export function BillingClient({
           return s + Number(i.total) - paid;
         }, 0),
     [invoices],
+  );
+
+  // Drafts are deliberately excluded from "Outstanding" (a draft has no legal
+  // claim yet and may still change before it's sent), but that exclusion must
+  // be visible rather than silent — product audit finding: the headline
+  // number looked like total unpaid revenue while quietly omitting a growing
+  // draft backlog.
+  const draftInvoices = useMemo(
+    () => invoices.filter((i) => i.status === "DRAFT"),
+    [invoices],
+  );
+  const totalDrafts = useMemo(
+    () => draftInvoices.reduce((s, i) => s + Number(i.total), 0),
+    [draftInvoices],
   );
 
   function addLineFromProcedure(code: string) {
@@ -198,7 +215,12 @@ export function BillingClient({
         <div>
           <h1 className="text-3xl font-bold">Billing</h1>
           <p className="text-muted-foreground">
-            Outstanding: {money(totalOutstanding)}
+            Outstanding (excl. drafts): {money(totalOutstanding)}
+            {draftInvoices.length > 0 && (
+              <span className="ml-2">
+                · Drafts: {draftInvoices.length} ({money(totalDrafts)})
+              </span>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -358,7 +380,7 @@ export function BillingClient({
                       Mark sent
                     </Button>
                   )}
-                  {canWrite && balance > 0 && inv.status !== "VOID" && (
+                  {(canWrite || canCollectPayment) && balance > 0 && inv.status !== "VOID" && (
                     <Button type="button" size="sm" onClick={() => openPaymentDialog(inv)}>
                       <Receipt className="mr-1 h-3.5 w-3.5" />
                       Record payment

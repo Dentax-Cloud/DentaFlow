@@ -41,6 +41,15 @@ export const PERMISSIONS = {
     write: "billing:write",
     refund: "billing:refund",
   },
+  /**
+   * Narrow front-desk capability: record a payment against an invoice,
+   * independent of full billing read/write access. Lets Receptionist take
+   * payment at checkout without granting invoice creation, editing, or
+   * refund — those stay gated behind billing.write / billing.refund.
+   */
+  billing_collect: {
+    write: "billing_collect:write",
+  },
   inventory: {
     read: "inventory:read",
     write: "inventory:write",
@@ -83,6 +92,7 @@ export const RESOURCES = {
   insurance: "insurance",
   chair_inventory: "chair_inventory",
   billing: "billing",
+  billing_collect: "billing_collect",
   inventory: "inventory",
   hr: "hr",
   reports: "reports",
@@ -153,6 +163,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     insurance: "full",
     chair_inventory: "full",
     billing: "full",
+    billing_collect: "full",
     inventory: "full",
     hr: "full",
     reports: "full",
@@ -170,6 +181,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     insurance: "none",
     chair_inventory: "none",
     billing: "read",
+    billing_collect: "none",
     inventory: "read",
     hr: "none",
     reports: "limited",
@@ -187,6 +199,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     insurance: "none",
     chair_inventory: "read",
     billing: "none",
+    billing_collect: "none",
     inventory: "read",
     hr: "none",
     reports: "limited",
@@ -204,6 +217,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     insurance: "write",
     chair_inventory: "none",
     billing: "read",
+    billing_collect: "write",
     inventory: "none",
     hr: "none",
     reports: "limited",
@@ -221,6 +235,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     insurance: "none",
     chair_inventory: "none",
     billing: "full",
+    billing_collect: "full",
     inventory: "read",
     hr: "none",
     reports: "full",
@@ -239,6 +254,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     chair_inventory: "read",
     // Store job is stock/POS — PHI-adjacent clinic browse is not granted.
     billing: "none",
+    billing_collect: "none",
     inventory: "full",
     hr: "none",
     reports: "limited",
@@ -334,6 +350,8 @@ function permissionKeyToCheck(permission: PermissionKey): { resource: Resource; 
       return { resource: "billing", action: "write" };
     case PERMISSIONS.billing.refund:
       return { resource: "billing", action: "refund" };
+    case PERMISSIONS.billing_collect.write:
+      return { resource: "billing_collect", action: "write" };
     case PERMISSIONS.inventory.read:
       return { resource: "inventory", action: "read" };
     case PERMISSIONS.inventory.write:

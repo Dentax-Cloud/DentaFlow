@@ -3,6 +3,7 @@ import { startOfDay, endOfDay } from "date-fns";
 import type { UserRole } from "@prisma/client";
 import { normalizeDashboardRole } from "@/lib/rbac/permissions";
 import { billedInvoiceWhere, reportRangeBounds, roundMoney } from "@/lib/reports/revenue";
+import { computeChairUtilization } from "@/lib/scheduling/chair-utilization";
 
 export async function getDashboardKPIs(tenantId: string) {
   const todayStart = startOfDay(new Date());
@@ -17,6 +18,8 @@ export async function getDashboardKPIs(tenantId: string) {
     totalChairs,
     inChairNow,
     patientCount,
+    todaysChairAppointments,
+    draftInvoiceStats,
   ] = await Promise.all([
     db.appointment.count({
       where: { tenantId, startTime: { gte: todayStart, lte: todayEnd }, deletedAt: null },
@@ -40,14 +43,58 @@ export async function getDashboardKPIs(tenantId: string) {
       _sum: { total: true },
     }),
     db.chair.count({ where: { tenantId, isActive: true } }),
+    // "Occupied right now" is scoped to today's schedule — an appointment left in
+    // IN_CHAIR from a past day (a stuck/abandoned visit) must not keep inflating
+    // this count indefinitely.
     db.appointment.count({
-      where: { tenantId, status: "IN_CHAIR", deletedAt: null },
+      where: {
+        tenantId,
+        status: "IN_CHAIR",
+        deletedAt: null,
+        startTime: { gte: todayStart, lte: todayEnd },
+      },
     }),
     db.patient.count({ where: { tenantId, deletedAt: null } }),
+    // Booked-minutes for today's real, non-cancelled chair bookings — the same
+    // definition Reports uses (bookedMinutes / availableMinutesPerChair), scoped
+    // to "today" instead of a week/month, so Dashboard and Reports never disagree.
+    db.appointment.findMany({
+      where: {
+        tenantId,
+        deletedAt: null,
+        isBlock: false,
+        chairId: { not: null },
+        startTime: { gte: todayStart, lte: todayEnd },
+        status: { notIn: ["CANCELED", "NO_SHOW"] },
+      },
+      select: { startTime: true, endTime: true },
+    }),
+    // Drafts are deliberately excluded from "pending/outstanding" invoice
+    // totals (a draft has no legal claim yet), but that exclusion must be
+    // visible rather than silent — product audit finding: the headline number
+    // looked like total unpaid revenue while quietly leaving out a growing
+    // draft backlog.
+    db.invoice.aggregate({
+      where: { tenantId, status: "DRAFT", deletedAt: null },
+      _count: true,
+      _sum: { total: true },
+    }),
   ]);
 
-  const chairUtilization =
-    totalChairs > 0 ? Math.round((inChairNow / totalChairs) * 100) : 0;
+  // Time-windowed utilization (today), not an instantaneous occupancy snapshot.
+  // null (not 0% or 100%) when there is no scheduled capacity to measure against —
+  // the UI must render "N/A", never a misleading percentage. Formula lives in
+  // computeChairUtilization so the zero-chairs/zero-booking edge cases are
+  // independently unit-tested without a database.
+  const bookedMinutesToday = todaysChairAppointments.reduce(
+    (sum, a) => sum + (a.endTime.getTime() - a.startTime.getTime()) / (60 * 1000),
+    0,
+  );
+  const chairUtilization = computeChairUtilization({
+    totalChairs,
+    hoursPerDay: 10,
+    bookedMinutes: bookedMinutesToday,
+  });
 
   const emergencyIntakes = await db.emergencyIntake.findMany({
     where: {
@@ -62,6 +109,8 @@ export async function getDashboardKPIs(tenantId: string) {
     todayAppointments,
     completedToday,
     pendingInvoices,
+    draftInvoices: draftInvoiceStats._count,
+    draftInvoicesTotal: roundMoney(Number(draftInvoiceStats._sum.total ?? 0)),
     revenueThisMonth: roundMoney(Number(revenueThisMonth._sum.total ?? 0)),
     chairUtilization,
     patientCount,

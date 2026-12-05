@@ -13,7 +13,7 @@ type KPIs = {
   completedToday: number;
   pendingInvoices: number;
   revenueThisMonth: number;
-  chairUtilization: number;
+  chairUtilization: number | null;
   patientCount: number;
   inChairNow: number;
   totalChairs: number;

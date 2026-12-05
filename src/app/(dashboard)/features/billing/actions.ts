@@ -151,7 +151,9 @@ const recordPaymentSchema = z.object({
 
 export const recordPayment = createAction({
   schema: recordPaymentSchema,
-  permission: () => requirePermission(PERMISSIONS.billing.write),
+  // Front-desk checkout capability, intentionally narrower than full billing
+  // write access — see PERMISSIONS.billing_collect for why this is split out.
+  permission: () => requirePermission(PERMISSIONS.billing_collect.write),
   handler: async (input, ctx) => {
     const invoice = await db.invoice.findFirst({
       where: tenantWhere(ctx.tenant.id, { id: input.invoiceId }),

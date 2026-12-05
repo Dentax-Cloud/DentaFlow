@@ -21,7 +21,7 @@ type KPIs = {
   completedToday: number;
   pendingInvoices: number;
   revenueThisMonth: number;
-  chairUtilization: number;
+  chairUtilization: number | null;
   patientCount: number;
   inChairNow: number;
   totalChairs: number;
@@ -44,7 +44,7 @@ export function AdminDashboardHome({
         <StatCard title="Today's appointments" value={kpis.todayAppointments} icon={Calendar} />
         <StatCard title="Active patients" value={kpis.patientCount} icon={Users} />
         <StatCard title="Pending invoices" value={kpis.pendingInvoices} icon={Receipt} />
-        <StatCard title="Chair utilization" value={`${kpis.chairUtilization}%`} icon={Stethoscope} />
+        <StatCard title="Chair utilization" value={kpis.chairUtilization === null ? "N/A" : `${kpis.chairUtilization}%`} icon={Stethoscope} />
       </div>
       <QuickLinks
         links={[

@@ -3,6 +3,7 @@ export const runtime = "nodejs";
 import { getServerAuthSession } from "@/lib/auth";
 import { requireTenantContext } from "@/lib/tenant/context";
 import { generateAnalyticsSummary } from "@/lib/ai";
+import { computeAnalyticsAnomalyFlags } from "@/lib/ai/analytics-anomaly-flags";
 import { canUseFeature } from "@/lib/features/plans";
 import type { SubscriptionPlan } from "@/lib/subscription/plan-types";
 
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Upgrade required" }, { status: 403 });
   }
 
-  let metrics: Record<string, number | string>;
+  let metrics: Record<string, number | string | null>;
   try {
     const body = await req.json();
     metrics = body.metrics ?? {};
@@ -38,15 +39,29 @@ export async function POST(req: Request) {
     return Response.json({ error: "Invalid request body" }, { status: 400 });
   }
 
+  const resolvedAppointments = Number(metrics.todayAppointments ?? metrics.appointments ?? 0);
+  const resolvedChairUtilization =
+    metrics.chairUtilization === null || metrics.chairUtilization === undefined
+      ? null
+      : Number(metrics.chairUtilization);
+
+  const dataQualityFlags = computeAnalyticsAnomalyFlags({
+    todayAppointments: resolvedAppointments,
+    chairUtilization: resolvedChairUtilization,
+  });
+
   try {
-    const summary = await generateAnalyticsSummary({
-      appointments: metrics.todayAppointments ?? metrics.appointments ?? 0,
-      revenue: metrics.revenueThisMonth ?? metrics.revenue ?? 0,
-      patients: metrics.patientCount ?? metrics.patients ?? 0,
-      pendingInvoices: metrics.pendingInvoices ?? 0,
-      completedToday: metrics.completedToday ?? 0,
-      chairUtilization: metrics.chairUtilization ?? 0,
-    });
+    const summary = await generateAnalyticsSummary(
+      {
+        appointments: resolvedAppointments,
+        revenue: metrics.revenueThisMonth ?? metrics.revenue ?? 0,
+        patients: metrics.patientCount ?? metrics.patients ?? 0,
+        pendingInvoices: metrics.pendingInvoices ?? 0,
+        completedToday: metrics.completedToday ?? 0,
+        chairUtilization: resolvedChairUtilization,
+      },
+      dataQualityFlags,
+    );
     return Response.json({ summary });
   } catch (err) {
     console.error("[analytics-summary] OpenAI error:", err);
