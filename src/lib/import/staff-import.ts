@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getCountryProfile } from "@/lib/countries";
 import { checkStaffLimit } from "@/lib/features/gate";
 import { sendTeamInvite, storePendingTeamInvite } from "@/lib/tenant/team-invites";
+import { generateStaffRef } from "@/lib/ids/generate-ids";
 import { formatRawImportValue } from "@/lib/import/parse-import-date";
 import type { ImportFieldError, ImportMode, ImportRowResult } from "@/lib/import/import-types";
 
@@ -388,6 +389,25 @@ export async function processStaffRow(input: {
     staffMemberId = created.id;
     action = "CREATED";
     rollbackIds.push(staffMemberId);
+
+    // Every other staff-creation path (team invites, tenant provisioning,
+    // seedDefaultStaffUsers) assigns a staffRef; bulk CSV import was the one
+    // left out, leaving imported staff permanently without one. Best-effort
+    // and non-fatal — a tenant that somehow has no tenantCode yet shouldn't
+    // fail the whole import row over a cosmetic ID.
+    try {
+      const staffRef = await generateStaffRef(tenantId, role);
+      await db.staffMember.update({
+        where: { id: staffMemberId },
+        data: { staffRef },
+      });
+    } catch {
+      warningIssues.push({
+        field: "email",
+        rawValue: email,
+        reason: "Could not assign a staff reference ID (tenant setup incomplete) — staff record created without one",
+      });
+    }
 
     if (CLINICAL_ROLES.includes(role)) {
       await upsertDoctorProfile(tenantId, staffMemberId, specialization, licenseNumber);

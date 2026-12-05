@@ -16,6 +16,7 @@ import {
   generateTenantCode,
   generateGlobalTenantId,
   generateBranchCode,
+  generateStaffRef,
   getCityCode,
 } from "@/lib/ids/generate-ids";
 import { syncTenantCountryProfile } from "./sync-country-profile";
@@ -119,6 +120,18 @@ export async function provisionTenant(input: {
   await db.tenant.update({
     where: { id: tenant.id },
     data: { tenantCode, globalTenantId, countryCode },
+  });
+
+  // The owner's own StaffMember row is created above, before tenantCode
+  // exists (generateStaffRef requires it, so it couldn't be assigned
+  // inline at creation) — every other staff-creation path in this codebase
+  // (team invites, seedDefaultStaffUsers below, this function's own branch
+  // backfill) assigns staffRef, but until now the very first staff member
+  // of every tenant — its Owner — was silently left without one.
+  const ownerStaffRef = await generateStaffRef(tenant.id, UserRole.OWNER);
+  await db.staffMember.update({
+    where: { id: staffMember.id },
+    data: { staffRef: ownerStaffRef },
   });
 
   await syncTenantCountryProfile(tenant.id, countryCode);
