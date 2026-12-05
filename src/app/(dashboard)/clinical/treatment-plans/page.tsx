@@ -4,10 +4,18 @@ import { requireRouteAccess } from "@/lib/rbac/require-route-access";
 import { db } from "@/lib/db";
 import { serializeDecimal } from "@/lib/utils/serialize";
 import { getVisitNumber } from "@/lib/clinical/treatment-plan-types";
+import { hasPermission, PERMISSIONS } from "@/lib/rbac/permissions";
+import { requireStaffMemberRole } from "@/lib/rbac/staff-role";
 import { TreatmentPlansListClient } from "./treatment-plans-list-client";
 
 export default async function TreatmentPlansPage() {
   const ctx = await requireRouteAccess("clinical_schedule", "read");
+  // The list page is reachable with clinical_schedule read access alone (e.g.
+  // reception), but Propose/Accept call clinical_chart.write-gated server
+  // actions and are already rejected server-side for an unauthorized role —
+  // this only keeps the buttons from being shown in the first place.
+  const role = requireStaffMemberRole(ctx);
+  const canManagePlan = hasPermission(role, PERMISSIONS.clinical_chart.write);
 
   const [plans, patients] = await Promise.all([
     db.treatmentPlan.findMany({
@@ -55,6 +63,8 @@ export default async function TreatmentPlansPage() {
         })),
       }))}
       patients={patients}
+      countryCode={ctx.tenant.countryCode ?? "AE"}
+      canManagePlan={canManagePlan}
     />
   );
 }

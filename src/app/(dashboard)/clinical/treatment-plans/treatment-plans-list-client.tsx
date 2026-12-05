@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
+import { formatCurrency } from "@/lib/countries";
 import { STATUS_CONFIG, calculatePlanTotals, type PlanStatus } from "@/lib/clinical/treatment-plan-types";
 import {
   proposeTreatmentPlan,
@@ -48,9 +49,15 @@ const STATUS_FILTERS = [
 export function TreatmentPlansListClient({
   plans,
   patients,
+  countryCode = "AE",
+  canManagePlan = false,
 }: {
   plans: PlanRow[];
   patients: { id: string; firstName: string; lastName: string }[];
+  countryCode?: string;
+  /** Gates Propose/Accept, which call clinical_chart.write-gated server
+   * actions — mirrors the canWrite pattern in billing-client.tsx. */
+  canManagePlan?: boolean;
 }) {
   const router = useRouter();
   const [statusFilter, setStatusFilter] =
@@ -178,12 +185,12 @@ export function TreatmentPlansListClient({
                 </Link>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">
-                    {formatCurrency(plan.totalEstimate || plan.totalCost)}
+                    {formatCurrency(plan.totalEstimate || plan.totalCost, countryCode)}
                   </span>
                   <Badge className={statusCfg?.color ?? ""}>
                     {statusCfg?.label ?? plan.status}
                   </Badge>
-                  {plan.status === "DRAFT" && (
+                  {canManagePlan && plan.status === "DRAFT" && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -193,7 +200,7 @@ export function TreatmentPlansListClient({
                       Propose
                     </Button>
                   )}
-                  {plan.status === "PROPOSED" && (
+                  {canManagePlan && plan.status === "PROPOSED" && (
                     <Button
                       size="sm"
                       variant="outline"
