@@ -49,6 +49,11 @@ export async function confirmBookingRequest(bookingId: string) {
       tenantId: ctx.tenant.id,
       patientId: booking.patientId,
       doctorId: booking.doctorId,
+      // F-11: BookingRequest.branchId exists precisely to carry this
+      // through to the confirmed appointment — carrying null today (no
+      // branch-selection step exists yet in booking) is correct and keeps
+      // this forward-compatible once one is added.
+      branchId: booking.branchId,
       title: "Online booking",
       startTime,
       endTime,

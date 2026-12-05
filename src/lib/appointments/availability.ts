@@ -260,6 +260,12 @@ export async function getAllDoctorAvailability(input: {
 
   const results: DoctorAvailability[] = [];
 
+  // Branch-aware (F-11): without this, a doctor configured with a schedule
+  // only at Branch A would still show "schedule configured" when viewing
+  // Branch B's availability, even though findDoctorSchedule() (used just
+  // below, per doctor) would correctly find nothing for Branch B and
+  // report them as not working. Same branch-specific-first,
+  // fall-back-to-tenant-wide precedence as findDoctorSchedule.
   const configuredDoctorIds = new Set(
     (
       await db.doctorSchedule.groupBy({
@@ -267,6 +273,9 @@ export async function getAllDoctorAvailability(input: {
         where: {
           tenantId,
           doctorId: { in: doctors.map((d) => d.id) },
+          ...(input.branchId
+            ? { OR: [{ branchId: input.branchId }, { branchId: null }] }
+            : {}),
         },
       })
     ).map((row) => row.doctorId),

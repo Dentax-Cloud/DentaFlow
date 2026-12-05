@@ -140,6 +140,10 @@ export async function submitBookingRequest(input: {
         tenantId: ctx.tenantId,
         patientId: ctx.patientId,
         doctorId: input.doctorId ?? null,
+        // F-11: carry BookingRequest.branchId through (null today, since
+        // the public booking flow has no branch-selection step yet — see
+        // the matching fix in appointments/booking-requests/actions.ts).
+        branchId: booking.branchId,
         title: "Online booking",
         startTime,
         endTime,
