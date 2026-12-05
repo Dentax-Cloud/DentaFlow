@@ -37,7 +37,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
+import { formatCurrency } from "@/lib/countries";
 import { IMAGE_TYPE_CONFIG, PHOTO_CATEGORY_CONFIG, type ImageType, type PhotoCategory } from "@/lib/clinical/image-types";
 import { TRIAGE_CONFIG, getComplaintLabel, type TriageLevel } from "@/lib/clinical/emergency-types";
 import { PatientIdCard } from "@/components/patients/patient-id-card";
@@ -152,6 +153,8 @@ export interface PatientDetailClientProps {
   tenantCode: string;
   tenantSlug?: string;
   clinicPhone?: string | null;
+  portalEnabled?: boolean;
+  portalEntitled?: boolean;
   uploadsEnabled: boolean;
   showUploadConfigHint?: boolean;
   latestPerio?: {
@@ -298,6 +301,8 @@ export function PatientDetailClient({
   tenantCode,
   tenantSlug,
   clinicPhone,
+  portalEnabled = false,
+  portalEntitled = false,
   uploadsEnabled,
   showUploadConfigHint = false,
   latestPerio = null,
@@ -872,9 +877,13 @@ export function PatientDetailClient({
                                 AI-assisted
                               </Badge>
                             )}
-                            {note.signedAt && (
+                            {note.signedAt ? (
                               <Badge variant="outline" className="text-[10px]">
                                 Signed
+                              </Badge>
+                            ) : (
+                              <Badge variant="destructive" className="text-[10px]">
+                                Draft
                               </Badge>
                             )}
                           </div>
@@ -1183,7 +1192,7 @@ export function PatientDetailClient({
                               )}
                             </div>
                             <p className="mt-1 text-xs font-medium tabular-nums">
-                              {formatCurrency(tp.totalCost)}
+                              {formatCurrency(tp.totalCost, countryCode)}
                             </p>
                             <Button size="sm" variant="link" className="h-auto p-0 mt-1" asChild>
                               <Link href={`/clinical/treatment-plans/${tp.id}`}>
@@ -1223,7 +1232,7 @@ export function PatientDetailClient({
                       <div className="text-right">
                         <Badge>{inv.status}</Badge>
                         <p className="mt-1 font-semibold tabular-nums">
-                          {formatCurrency(inv.total)}
+                          {formatCurrency(inv.total, countryCode)}
                         </p>
                       </div>
                     </div>
@@ -1288,7 +1297,11 @@ export function PatientDetailClient({
           <div className="rounded-lg border p-4">
             <h3 className="mb-1 text-sm font-medium">Patient Portal</h3>
             <p className="text-sm text-muted-foreground">
-              Patient portal access coming soon. Patients will receive an invite link via email.
+              {!portalEntitled
+                ? "Not included in this clinic's plan."
+                : portalEnabled
+                  ? "Portal is live — the patient can sign in using the clinic's portal link."
+                  : "Portal is currently off for this clinic. Enable it in Admin → Patient Portal to let patients sign in."}
             </p>
           </div>
 

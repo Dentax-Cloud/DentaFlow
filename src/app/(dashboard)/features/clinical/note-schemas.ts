@@ -60,6 +60,16 @@ export const noteIdSchema = z.object({
   patientId: z.string(),
 });
 
+// Draft -> signed lifecycle (F-07): signedAt/signedByName on ClinicalNote stay
+// null until this explicit action runs. Requires an affirmative acknowledgment
+// of the patient's on-file allergies every time, and an additional explicit
+// clinician review confirmation when the note is AI-generated or AI-enhanced
+// — a signed record must never be the direct, unreviewed output of the AI.
+export const signClinicalNoteSchema = noteIdSchema.extend({
+  allergyAcknowledged: z.boolean(),
+  aiReviewConfirmed: z.boolean().optional(),
+});
+
 export const noteAutoFillSchema = z.object({
   patientId: z.string(),
   appointmentId: z.string().optional(),

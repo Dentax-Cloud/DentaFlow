@@ -299,8 +299,8 @@ export const createNoteFromTemplate = createAction({
         bodyHtml,
         rawNotes: rendered,
         toothNumbers: input.toothNumbers ?? [],
-        signedAt: new Date(),
-        signedByName: providerName,
+        // F-07: created as a draft like saveClinicalNote — signing is now
+        // always a separate, explicit step (see signClinicalNote).
         versions: {
           create: {
             tenantId: ctx.tenant.id,

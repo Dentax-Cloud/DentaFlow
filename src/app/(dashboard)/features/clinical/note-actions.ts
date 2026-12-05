@@ -15,9 +15,11 @@ import {
   saveClinicalNoteSchema,
   updateClinicalNoteSchema,
   noteIdSchema,
+  signClinicalNoteSchema,
   noteAutoFillSchema,
   enhanceNoteTextSchema,
 } from "./note-schemas";
+import { validateNoteSignRequest } from "@/lib/clinical/note-sign-gate";
 
 async function requireStaffId(ctx: Awaited<ReturnType<typeof import("@/lib/tenant/context").requireTenantContext>>) {
   const staffId = ctx.staffMember?.id;
@@ -189,8 +191,12 @@ export const saveClinicalNote = createAction({
         toothNumbers: input.toothNumbers ?? [],
         aiGenerated: input.aiGenerated ?? false,
         aiEnhanced: input.aiEnhanced ?? false,
-        signedAt: new Date(),
-        signedByName: providerName,
+        // F-07: notes are created as drafts (signedAt/signedByName left null)
+        // regardless of how they were authored. "Saved" and "signed" used to
+        // be the same instant for every note here, including AI-generated
+        // ones — a confirmed violation of the requirement that AI-assisted
+        // clinical content can never become a signed record without an
+        // explicit, separate clinician review step. See signClinicalNote.
         versions: {
           create: {
             tenantId: ctx.tenant.id,
@@ -252,8 +258,11 @@ export const updateClinicalNote = createAction({
         ...(input.toothNumbers !== undefined ? { toothNumbers: input.toothNumbers } : {}),
         ...(input.aiEnhanced !== undefined ? { aiEnhanced: input.aiEnhanced } : {}),
         currentVersion: nextVersion,
-        signedAt: new Date(),
-        signedByName: providerName,
+        // F-07: editing no longer silently (re-)stamps a signature. A draft
+        // stays a draft through edits (sign remains a deliberate, separate
+        // step); an edit to an already-signed note leaves its original
+        // signedAt/signedByName untouched — the amendment itself is captured
+        // in ClinicalNoteVersion below (editedById/editedByName/createdAt).
         versions: {
           create: {
             tenantId: ctx.tenant.id,
@@ -308,6 +317,85 @@ export const getNoteVersions = createAction({
         editedByName: v.editedByName,
         createdAt: v.createdAt.toISOString(),
       })),
+    };
+  },
+});
+
+export const getNoteSignContext = createAction({
+  schema: noteIdSchema,
+  permission: () => requirePermission(PERMISSIONS.clinical_chart.read),
+  handler: async (input, ctx) => {
+    const note = await db.clinicalNote.findFirst({
+      where: tenantWhere(ctx.tenant.id, {
+        id: input.noteId,
+        patientId: input.patientId,
+      }),
+      select: { id: true, aiGenerated: true, aiEnhanced: true, signedAt: true },
+    });
+    if (!note) throw new Error("Note not found");
+
+    const patient = await db.patient.findFirst({
+      where: tenantWhere(ctx.tenant.id, { id: input.patientId, deletedAt: null }),
+      select: { allergies: true },
+    });
+
+    return {
+      alreadySigned: note.signedAt !== null,
+      aiTouched: note.aiGenerated || note.aiEnhanced,
+      patientAllergies: patient?.allergies ?? [],
+    };
+  },
+});
+
+export const signClinicalNote = createAction({
+  schema: signClinicalNoteSchema,
+  permission: () => requirePermission(PERMISSIONS.clinical_chart.write),
+  handler: async (input, ctx) => {
+    const providerName = providerNameFromCtx(ctx);
+
+    const note = await db.clinicalNote.findFirst({
+      where: tenantWhere(ctx.tenant.id, {
+        id: input.noteId,
+        patientId: input.patientId,
+      }),
+    });
+    if (!note) throw new Error("Note not found");
+
+    const gateError = validateNoteSignRequest({
+      alreadySigned: note.signedAt !== null,
+      aiTouched: note.aiGenerated || note.aiEnhanced,
+      allergyAcknowledged: input.allergyAcknowledged,
+      aiReviewConfirmed: input.aiReviewConfirmed,
+    });
+    if (gateError) throw new Error(gateError);
+
+    const signed = await db.clinicalNote.update({
+      where: { id: note.id },
+      data: {
+        signedAt: new Date(),
+        signedByName: providerName,
+      },
+    });
+
+    // AuditAction has no dedicated SIGN value (CREATE/UPDATE/DELETE/LOGIN/EXPORT/
+    // PERMISSION_CHANGE only) and adding one would require a schema migration —
+    // recorded as an UPDATE with metadata marking it as the sign event instead,
+    // so this ships without touching the schema.
+    await createAuditLog({
+      tenantId: ctx.tenant.id,
+      userId: ctx.user?.id,
+      action: "UPDATE",
+      entity: "ClinicalNote",
+      entityId: note.id,
+      metadata: { event: "sign" },
+    });
+
+    revalidatePath("/clinical");
+    revalidatePath(`/patients/${input.patientId}`);
+    return {
+      noteId: signed.id,
+      signedAt: signed.signedAt?.toISOString() ?? null,
+      signedByName: signed.signedByName,
     };
   },
 });

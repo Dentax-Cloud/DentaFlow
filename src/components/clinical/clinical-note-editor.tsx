@@ -23,6 +23,8 @@ import {
   saveClinicalNote,
   enhanceNoteText,
   getNoteAutoFillContext,
+  getNoteSignContext,
+  signClinicalNote,
 } from "@/app/(dashboard)/features/clinical/note-actions";
 import { plainTextToHtml } from "@/lib/clinical/render-template";
 
@@ -107,6 +109,29 @@ export function ClinicalNoteEditor({
   const [templateLoading, setTemplateLoading] = useState(false);
   const [enhancing, setEnhancing] = useState(false);
   const [saving, setSaving] = useState(false);
+  // F-07: tracks whether AI was genuinely used for the CURRENT draft, so the
+  // saved note's aiGenerated/aiEnhanced flags are accurate rather than
+  // hardcoded — a template-filled note is not AI-generated, and a stale
+  // "enhancing" loading flag (already false again by save time) previously
+  // meant aiEnhanced was recorded as false even when AI enhance had just run.
+  const [aiTouched, setAiTouched] = useState(false);
+  const [wasEnhanced, setWasEnhanced] = useState(false);
+  // F-07: a note is now always created as a draft. This tracks the most
+  // recently saved note so a "Review & sign" step can follow immediately.
+  const [lastSavedNote, setLastSavedNote] = useState<{ id: string; title: string } | null>(null);
+  const [signPanelOpen, setSignPanelOpen] = useState(false);
+  const [signContext, setSignContext] = useState<{
+    aiTouched: boolean;
+    patientAllergies: string[];
+  } | null>(null);
+  const [signContextLoading, setSignContextLoading] = useState(false);
+  const [allergyAcknowledged, setAllergyAcknowledged] = useState(false);
+  const [aiReviewConfirmed, setAiReviewConfirmed] = useState(false);
+  const [signing, setSigning] = useState(false);
+  const [signedConfirmation, setSignedConfirmation] = useState<{
+    signedByName: string | null;
+    signedAt: string | null;
+  } | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const dictationBaseRef = useRef("");
   const autoGenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -123,6 +148,18 @@ export function ClinicalNoteEditor({
       setSelectedTemplateId(defaultTemplate.id);
     }
   }, [defaultTemplate, selectedTemplateId]);
+
+  // Wraps the AI-generate call so every entry point (the button and the
+  // auto-from-chart effect below) consistently marks the resulting draft as
+  // AI-generated, instead of a hardcoded flag that didn't distinguish AI
+  // output from a template fill.
+  const triggerGenerate = useCallback(
+    (opts: { rawNotes?: string; chartSummary?: string }) => {
+      setAiTouched(true);
+      return onGenerate(opts);
+    },
+    [onGenerate],
+  );
 
   const stopListening = useCallback(() => {
     recognitionRef.current?.stop();
@@ -177,15 +214,19 @@ export function ClinicalNoteEditor({
     if (!chartSummary.trim() || chartSummary === "No charted findings.") return;
     if (autoGenTimeoutRef.current) clearTimeout(autoGenTimeoutRef.current);
     autoGenTimeoutRef.current = setTimeout(() => {
-      void onGenerate({ rawNotes, chartSummary });
+      void triggerGenerate({ rawNotes, chartSummary });
     }, 2000);
     return () => {
       if (autoGenTimeoutRef.current) clearTimeout(autoGenTimeoutRef.current);
     };
-  }, [autoFromChart, chartSummary, disabled, generating, onGenerate, rawNotes]);
+  }, [autoFromChart, chartSummary, disabled, generating, rawNotes, triggerGenerate]);
 
   async function applyTemplate(templateId: string) {
     if (!patientId || !templateId) return;
+    // Filling from a template is not AI involvement — reset any carried-over
+    // flag from a previous AI-generated draft.
+    setAiTouched(false);
+    setWasEnhanced(false);
     setTemplateLoading(true);
     const ctxResult = await getNoteAutoFillContext({ patientId, appointmentId });
     if (!ctxResult.success) {
@@ -226,6 +267,8 @@ export function ClinicalNoteEditor({
     if (result.success) {
       setBodyHtml(plainTextToHtml(result.data));
       onRawNotesChange(result.data);
+      setWasEnhanced(true);
+      setAiTouched(true);
       toast.success("Note enhanced with AI");
     } else {
       toast.error(result.error);
@@ -249,15 +292,23 @@ export function ClinicalNoteEditor({
         `S: ${soap.subjective}\n\nO: ${soap.objective}\n\nA: ${soap.assessment}\n\nP: ${soap.plan}`,
       ),
       toothNumbers,
-      aiGenerated: true,
-      aiEnhanced: enhancing,
+      aiGenerated: aiTouched,
+      aiEnhanced: wasEnhanced,
     });
     setSaving(false);
     if (result.success) {
-      toast.success("Clinical note saved & signed");
+      toast.success("Clinical note saved as a draft — review and sign to finalize it");
       onRawNotesChange("");
       onSoapChange(null);
       setBodyHtml("");
+      setLastSavedNote({ id: result.data.id, title: result.data.title ?? "Clinical note" });
+      setSignPanelOpen(false);
+      setSignContext(null);
+      setAllergyAcknowledged(false);
+      setAiReviewConfirmed(false);
+      setSignedConfirmation(null);
+      setAiTouched(false);
+      setWasEnhanced(false);
     } else {
       toast.error(result.error);
     }
@@ -281,10 +332,72 @@ export function ClinicalNoteEditor({
     });
     setSaving(false);
     if (result.success) {
-      toast.success("Note created from template");
+      toast.success("Draft note created from template — review and sign to finalize it");
       onSoapChange(null);
       onRawNotesChange("");
       setBodyHtml("");
+      setLastSavedNote({ id: result.data.id, title: result.data.title ?? "Clinical note" });
+      setSignPanelOpen(false);
+      setSignContext(null);
+      setAllergyAcknowledged(false);
+      setAiReviewConfirmed(false);
+      setSignedConfirmation(null);
+      setAiTouched(false);
+      setWasEnhanced(false);
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function openSignPanel() {
+    if (!lastSavedNote) return;
+    setSignContextLoading(true);
+    const result = await getNoteSignContext({ patientId, noteId: lastSavedNote.id });
+    setSignContextLoading(false);
+    if (!result.success) {
+      toast.error(result.error);
+      return;
+    }
+    if (result.data.alreadySigned) {
+      toast.error("This note is already signed.");
+      return;
+    }
+    setSignContext({
+      aiTouched: result.data.aiTouched,
+      patientAllergies: result.data.patientAllergies,
+    });
+    setAllergyAcknowledged(false);
+    setAiReviewConfirmed(false);
+    setSignPanelOpen(true);
+  }
+
+  function cancelSignPanel() {
+    setSignPanelOpen(false);
+    setSignContext(null);
+    setAllergyAcknowledged(false);
+    setAiReviewConfirmed(false);
+  }
+
+  async function confirmSign() {
+    if (!lastSavedNote || !signContext) return;
+    if (!allergyAcknowledged) return;
+    if (signContext.aiTouched && !aiReviewConfirmed) return;
+    setSigning(true);
+    const result = await signClinicalNote({
+      patientId,
+      noteId: lastSavedNote.id,
+      allergyAcknowledged,
+      aiReviewConfirmed: signContext.aiTouched ? aiReviewConfirmed : undefined,
+    });
+    setSigning(false);
+    if (result.success) {
+      toast.success("Clinical note signed");
+      setSignedConfirmation({
+        signedByName: result.data.signedByName,
+        signedAt: result.data.signedAt,
+      });
+      setSignPanelOpen(false);
+      setSignContext(null);
     } else {
       toast.error(result.error);
     }
@@ -390,7 +503,7 @@ export function ClinicalNoteEditor({
             type="button"
             size="sm"
             disabled={generating || disabled}
-            onClick={() => void onGenerate({ rawNotes: rawNotes.trim() || undefined, chartSummary })}
+            onClick={() => void triggerGenerate({ rawNotes: rawNotes.trim() || undefined, chartSummary })}
           >
             {generating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Generate SOAP
@@ -450,7 +563,7 @@ export function ClinicalNoteEditor({
             <div className="flex flex-wrap gap-2">
               <Button type="button" onClick={() => void handleSave()} disabled={saving || !soap}>
                 {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Save & sign note
+                Save note
               </Button>
               <Button
                 type="button"
@@ -468,9 +581,103 @@ export function ClinicalNoteEditor({
 
             {providerName && (
               <p className="text-xs text-muted-foreground">
-                Provider signature: <span className="font-medium">{providerName}</span> ·{" "}
-                {new Date().toLocaleString()}
+                Preparing as: <span className="font-medium">{providerName}</span> · not yet
+                signed
               </p>
+            )}
+          </div>
+        )}
+
+        {lastSavedNote && (
+          <div className="space-y-3 rounded-lg border bg-muted/20 p-4 text-sm">
+            {signedConfirmation ? (
+              <p className="text-sm">
+                <Badge variant="outline" className="mr-2 text-[10px]">
+                  Signed
+                </Badge>
+                {signedConfirmation.signedByName} ·{" "}
+                {signedConfirmation.signedAt
+                  ? new Date(signedConfirmation.signedAt).toLocaleString()
+                  : ""}
+              </p>
+            ) : signPanelOpen && signContext ? (
+              <div className="space-y-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">
+                    Patient allergies / medications on file
+                  </p>
+                  <p className="mt-1">
+                    {signContext.patientAllergies.length > 0
+                      ? signContext.patientAllergies.join(", ")
+                      : "No known allergies on file."}
+                  </p>
+                </div>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 rounded border"
+                    checked={allergyAcknowledged}
+                    onChange={(e) => setAllergyAcknowledged(e.target.checked)}
+                  />
+                  <span>
+                    I have reviewed the patient&apos;s allergy/medication information above.
+                  </span>
+                </label>
+                {signContext.aiTouched && (
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 rounded border"
+                      checked={aiReviewConfirmed}
+                      onChange={(e) => setAiReviewConfirmed(e.target.checked)}
+                    />
+                    <span>
+                      I have reviewed this AI-assisted content for clinical accuracy. This note
+                      was generated or enhanced with AI and cannot be signed without this
+                      confirmation.
+                    </span>
+                  </label>
+                )}
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={
+                      signing ||
+                      !allergyAcknowledged ||
+                      (signContext.aiTouched && !aiReviewConfirmed)
+                    }
+                    onClick={() => void confirmSign()}
+                  >
+                    {signing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    Confirm & sign
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={cancelSignPanel}>
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-muted-foreground">
+                  <Badge variant="destructive" className="mr-2 text-[10px]">
+                    Draft
+                  </Badge>
+                  &ldquo;{lastSavedNote.title}&rdquo; is saved but not yet signed.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={signContextLoading}
+                  onClick={() => void openSignPanel()}
+                >
+                  {signContextLoading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : null}
+                  Review & sign
+                </Button>
+              </div>
             )}
           </div>
         )}
@@ -484,7 +691,8 @@ export function ClinicalNoteEditor({
           <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit" }}>{composedText}</pre>
           {bodyHtml && <div dangerouslySetInnerHTML={{ __html: bodyHtml }} />}
           <div className="sig">
-            Signed: {providerName ?? "Provider"} · {new Date().toLocaleString()}
+            Prepared by: {providerName ?? "Provider"} · {new Date().toLocaleString()} (not yet
+            signed — sign the saved note from the clinical notes list)
             {toothNumbers.length > 0 && <div>Teeth: {toothNumbers.join(", ")}</div>}
           </div>
         </div>
