@@ -46,7 +46,8 @@ import {
   suspendTenantAction,
 } from "@/app/superadmin/tenants/actions";
 import { SUBSCRIPTION_PLAN_VALUES, type SubscriptionPlan } from "@/lib/subscription/plan-types";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
+import { formatCurrency } from "@/lib/countries";
 import { STATUS_ORDER } from "@/lib/super-admin/chart-colors";
 import { getClinicTypeLabel, isSoloClinic } from "@/lib/clinic-type";
 
@@ -251,7 +252,7 @@ const columns: ColumnDef<TenantListItem>[] = [
     accessorKey: "totalRevenue",
     header: "Revenue",
     cell: ({ row }) => (
-      <span className="tabular-nums text-zinc-300">{formatCurrency(row.original.totalRevenue)}</span>
+      <span className="tabular-nums text-zinc-300">{formatCurrency(row.original.totalRevenue, row.original.countryCode)}</span>
     ),
   },
   {

@@ -5,6 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { listTenantsWithStats } from "@/lib/super-admin/queries";
+// Intentionally kept on the generic Intl-based formatter (not @/lib/countries):
+// this is DentaFlow's own platform-level SaaS billing (PLAN_MRR, in USD), not a
+// tenant/clinic currency, so no tenant countryCode applies here.
 import { formatCurrency } from "@/lib/utils";
 import { OverviewCharts } from "@/components/super-admin/dashboard/overview-charts";
 
@@ -71,7 +74,7 @@ export default async function SuperadminDashboardPage() {
           },
           { label: "Total patients", value: totalPatients },
           { label: "Appointments (MTD)", value: appointmentsThisMonth },
-          { label: "Est. MRR", value: formatCurrency(mrrEstimate) },
+          { label: "Est. MRR", value: formatCurrency(mrrEstimate, "USD") },
         ].map((item) => (
           <Card key={item.label} className="border-white/10 bg-zinc-900/50">
             <CardHeader className="pb-2">

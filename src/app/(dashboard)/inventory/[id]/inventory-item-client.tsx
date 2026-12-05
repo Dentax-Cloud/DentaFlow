@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency } from "@/lib/countries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -106,7 +106,6 @@ const STATUS_COLORS: Record<StockStatus, string> = {
 export function InventoryItemClient({
   item,
   suppliers,
-  currency,
   countryCode,
   tenantCode,
   totalValue,
@@ -279,10 +278,10 @@ export function InventoryItemClient({
                 <CardTitle className="text-sm font-medium text-muted-foreground">Value</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-bold">{formatCurrency(totalValue, currency)}</p>
+                <p className="text-3xl font-bold">{formatCurrency(totalValue, countryCode)}</p>
                 <p className="text-sm text-muted-foreground">
                   {item.cost != null
-                    ? `${formatCurrency(item.cost, currency)} per ${item.unit}`
+                    ? `${formatCurrency(item.cost, countryCode)} per ${item.unit}`
                     : "No cost set"}
                 </p>
               </CardContent>

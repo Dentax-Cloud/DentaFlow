@@ -39,11 +39,13 @@ export function PurchaseOrdersClient({
   catalog,
   suppliers,
   canWrite = false,
+  countryCode = "AE",
 }: {
   orders: PoRow[];
   catalog: CatalogItem[];
   suppliers: SupplierOpt[];
   canWrite?: boolean;
+  countryCode?: string;
 }) {
   const router = useRouter();
   const [orders, setOrders] = useState(initialOrders);
@@ -314,7 +316,7 @@ export function PurchaseOrdersClient({
         )}
       </div>
 
-      <GoodsReceiptScanner purchaseOrderId={selectedPoId ?? undefined} />
+      <GoodsReceiptScanner purchaseOrderId={selectedPoId ?? undefined} countryCode={countryCode} />
     </div>
   );
 }

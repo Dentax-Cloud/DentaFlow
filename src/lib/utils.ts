@@ -6,8 +6,12 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * @deprecated Use `formatCurrency` from `@/lib/countries` instead — it is
- * tenant-currency-aware (country profile symbols, decimals, locale).
+ * Generic Intl currency formatter. For any tenant/clinic-facing amount, use
+ * `formatCurrency` from `@/lib/countries` instead — it is tenant-currency-aware
+ * (country profile symbols, decimals, locale) and is the single source of
+ * truth for clinic currency across the app. Only use this one for amounts
+ * that are genuinely not tied to a tenant's currency (e.g. DentaFlow's own
+ * platform-level SaaS billing in USD).
  */
 export function formatCurrency(amount: number | string, currency = "USD") {
   const value = typeof amount === "string" ? parseFloat(amount) : amount;

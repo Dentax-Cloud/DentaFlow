@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import JsBarcode from "jsbarcode";
 import QRCode from "qrcode";
 import { toBarcodeValue } from "@/lib/ids/barcode-utils";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
+import { formatCurrency } from "@/lib/countries";
 import { Button } from "@/components/ui/button";
 
 export type PrintableInvoiceProps = {
@@ -23,9 +24,11 @@ export type PrintableInvoiceProps = {
   discount: number;
   total: number;
   balanceDue?: number;
+  countryCode?: string;
 };
 
 export function PrintableInvoice(props: PrintableInvoiceProps) {
+  const countryCode = props.countryCode ?? "AE";
   const barcodeRef = useRef<SVGSVGElement>(null);
   const qrRef = useRef<HTMLCanvasElement>(null);
 
@@ -89,8 +92,8 @@ export function PrintableInvoice(props: PrintableInvoiceProps) {
             <tr key={i} className="border-b border-dashed">
               <td className="py-2">{item.description}</td>
               <td className="py-2 text-right">{item.quantity}</td>
-              <td className="py-2 text-right">{formatCurrency(item.unitPrice)}</td>
-              <td className="py-2 text-right">{formatCurrency(item.total)}</td>
+              <td className="py-2 text-right">{formatCurrency(item.unitPrice, countryCode)}</td>
+              <td className="py-2 text-right">{formatCurrency(item.total, countryCode)}</td>
             </tr>
           ))}
         </tbody>
@@ -99,26 +102,26 @@ export function PrintableInvoice(props: PrintableInvoiceProps) {
       <div className="ml-auto w-48 space-y-1">
         <div className="flex justify-between">
           <span>Subtotal</span>
-          <span>{formatCurrency(props.subtotal)}</span>
+          <span>{formatCurrency(props.subtotal, countryCode)}</span>
         </div>
         <div className="flex justify-between">
           <span>VAT (5%)</span>
-          <span>{formatCurrency(props.tax)}</span>
+          <span>{formatCurrency(props.tax, countryCode)}</span>
         </div>
         {props.discount > 0 && (
           <div className="flex justify-between">
             <span>Discount</span>
-            <span>-{formatCurrency(props.discount)}</span>
+            <span>-{formatCurrency(props.discount, countryCode)}</span>
           </div>
         )}
         <div className="flex justify-between font-bold">
           <span>Total</span>
-          <span>{formatCurrency(props.total)}</span>
+          <span>{formatCurrency(props.total, countryCode)}</span>
         </div>
         {props.balanceDue != null && props.balanceDue > 0 && (
           <div className="flex justify-between text-red-600">
             <span>Balance due</span>
-            <span>{formatCurrency(props.balanceDue)}</span>
+            <span>{formatCurrency(props.balanceDue, countryCode)}</span>
           </div>
         )}
       </div>

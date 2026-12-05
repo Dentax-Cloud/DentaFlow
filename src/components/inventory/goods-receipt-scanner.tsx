@@ -10,7 +10,7 @@ import { BarcodeScanner } from "@/components/inventory/barcode-scanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency } from "@/lib/countries";
 import { PackageCheck } from "lucide-react";
 
 type ReceiptLine = {
@@ -22,7 +22,7 @@ type ReceiptLine = {
   expiryDate?: string;
 };
 
-export function GoodsReceiptScanner({ purchaseOrderId }: { purchaseOrderId?: string }) {
+export function GoodsReceiptScanner({ purchaseOrderId, countryCode = "AE" }: { purchaseOrderId?: string; countryCode?: string }) {
   const [lines, setLines] = useState<ReceiptLine[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -117,7 +117,7 @@ export function GoodsReceiptScanner({ purchaseOrderId }: { purchaseOrderId?: str
               </div>
             ))}
             <div className="flex items-center justify-between pt-2">
-              <span className="font-medium">Total cost: {formatCurrency(totalCost)}</span>
+              <span className="font-medium">Total cost: {formatCurrency(totalCost, countryCode)}</span>
               <Button onClick={() => void receiveAll()} disabled={busy}>
                 Receive all
               </Button>

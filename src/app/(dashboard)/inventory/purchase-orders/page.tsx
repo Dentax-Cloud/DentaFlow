@@ -77,6 +77,7 @@ export default async function PurchaseOrdersPage() {
         catalog={serializedCatalog}
         suppliers={suppliers}
         canWrite={canWrite}
+        countryCode={ctx.tenant.countryCode ?? "AE"}
       />
     </div>
   );

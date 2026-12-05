@@ -7,7 +7,7 @@ import { scanSupplierBarcode, posItemSale } from "@/app/(dashboard)/features/inv
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency } from "@/lib/countries";
 import { Minus, Plus, ShoppingCart } from "lucide-react";
 
 type CartItem = {
@@ -19,7 +19,7 @@ type CartItem = {
   stock: number;
 };
 
-export function PosTerminal() {
+export function PosTerminal({ countryCode = "AE" }: { countryCode?: string }) {
   const [barcode, setBarcode] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [busy, setBusy] = useState(false);
@@ -87,7 +87,7 @@ export function PosTerminal() {
           quantity: line.quantity,
         });
       }
-      toast.success(`${method} sale complete: ${formatCurrency(total)}`);
+      toast.success(`${method} sale complete: ${formatCurrency(total, countryCode)}`);
       setCart([]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Sale failed");
@@ -135,7 +135,7 @@ export function PosTerminal() {
                 <div>
                   <div className="font-medium">{line.name}</div>
                   <div className="text-sm text-muted-foreground">
-                    {formatCurrency(line.unitPrice)} · Stock: {line.stock}
+                    {formatCurrency(line.unitPrice, countryCode)} · Stock: {line.stock}
                     {line.stock < 3 && (
                       <span className="ml-2 text-orange-600">Low stock</span>
                     )}
@@ -174,7 +174,7 @@ export function PosTerminal() {
                     <Plus className="h-4 w-4" />
                   </Button>
                   <span className="w-20 text-right font-medium">
-                    {formatCurrency(line.unitPrice * line.quantity)}
+                    {formatCurrency(line.unitPrice * line.quantity, countryCode)}
                   </span>
                 </div>
               </div>
@@ -193,15 +193,15 @@ export function PosTerminal() {
         <CardContent className="space-y-3">
           <div className="flex justify-between text-sm">
             <span>Subtotal</span>
-            <span>{formatCurrency(subtotal)}</span>
+            <span>{formatCurrency(subtotal, countryCode)}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span>VAT</span>
-            <span>{formatCurrency(tax)}</span>
+            <span>{formatCurrency(tax, countryCode)}</span>
           </div>
           <div className="flex justify-between text-lg font-bold">
             <span>Total</span>
-            <span>{formatCurrency(total)}</span>
+            <span>{formatCurrency(total, countryCode)}</span>
           </div>
           <Button className="w-full" disabled={cart.length === 0 || busy} onClick={() => void completeSale("CASH")}>
             Cash

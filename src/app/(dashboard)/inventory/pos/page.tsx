@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export const runtime = "nodejs";
 
 export default async function InventoryPosPage() {
-  await requireRouteAccess("inventory", "read");
+  const ctx = await requireRouteAccess("inventory", "read");
 
   return (
     <div className="space-y-6">
@@ -19,7 +19,7 @@ export default async function InventoryPosPage() {
           <Link href="/inventory">Back to inventory</Link>
         </Button>
       </div>
-      <PosTerminal />
+      <PosTerminal countryCode={ctx.tenant.countryCode ?? "AE"} />
     </div>
   );
 }

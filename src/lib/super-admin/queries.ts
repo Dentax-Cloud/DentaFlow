@@ -10,6 +10,7 @@ export type TenantListItem = {
   email: string | null;
   city: string | null;
   country: string | null;
+  countryCode: string;
   tenantCode: string | null;
   clinicType: string;
   subscriptionPlan: SubscriptionPlan;
@@ -85,6 +86,7 @@ export async function listTenantsWithStats(): Promise<TenantListItem[]> {
       email: true,
       city: true,
       country: true,
+      countryCode: true,
       tenantCode: true,
       clinicType: true,
       subscriptionPlan: true,

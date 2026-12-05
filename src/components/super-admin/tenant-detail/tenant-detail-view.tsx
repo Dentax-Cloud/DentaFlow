@@ -8,7 +8,7 @@ import { PlanUpgradeForm } from "@/components/super-admin/plan-upgrade-form";
 import { SubscriptionStatusBadge } from "@/components/super-admin/subscription-status-badge";
 import { TenantStatusBadge } from "@/components/super-admin/tenant-status-badge";
 import type { StripeInvoiceItem } from "@/app/(dashboard)/features/subscription/subscription-types";
-import { getCountryProfile } from "@/lib/countries";
+import { getCountryProfile, formatCurrency } from "@/lib/countries";
 import { parseMetadataForUpdate } from "@/lib/tenant/clinic-profile";
 import { getTrialDaysRemaining } from "@/lib/tenant/trial";
 import {
@@ -20,7 +20,7 @@ import {
   NOT_PROVIDED,
   trialUrgencyClass,
 } from "@/lib/super-admin/tenant-detail-helpers";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import { DetailField, DetailSection } from "./detail-field";
 import { TenantAuditLogSection } from "./tenant-audit-log-section";
 import {
@@ -249,7 +249,7 @@ export function TenantDetailView({
           />
           <DetailField
             label="Clinical revenue (payments)"
-            value={formatCurrency(totalRevenue)}
+            value={formatCurrency(totalRevenue, countryCode)}
           />
         </div>
 
