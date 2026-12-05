@@ -1,3 +1,13 @@
+# Normalize line endings for all text files to LF in the repository,
+# regardless of what line endings a given OS/editor/sync tool writes into
+# the working tree on checkout. This does not rewrite any currently
+# committed blob (they are already pure LF throughout this repo as of
+# 2026-12-05) -- it only makes that guarantee explicit and durable so a
+# future `git add`/commit on a Windows checkout (or any environment
+# without core.autocrlf configured) can't accidentally commit CRLF line
+# endings for an ordinary text file.
+* text=auto
+
 # Force Unix LF for shell scripts (prevents BusyBox "set: -" errors on Windows)
 *.sh text eol=lf
 scripts/** text eol=lf
