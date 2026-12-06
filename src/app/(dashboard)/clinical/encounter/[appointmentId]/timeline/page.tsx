@@ -31,7 +31,7 @@ export default async function ChairsideTimelinePage({
           <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
             Module 6 · preview
           </p>
-          <h1 className="mt-1 font-serif text-3xl text-foreground">Chairside timeline</h1>
+          <h1 className="mt-1 text-3xl font-semibold text-foreground">Chairside timeline</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Read-only view of encounter progression
             {data.encounter.source === "compat" ? " (projected from existing chairside data)" : ""}.
