@@ -186,7 +186,16 @@ export function AppointmentsClient({
     return dateFnsLocalizer({
       format,
       parse,
-      startOfWeek,
+      // react-big-calendar's dateFnsLocalizer derives its week-start day from
+      // startOfWeek(date, { locale }) alone (see its firstOfWeek()), never
+      // from an explicit weekStartsOn -- with no locale configured that
+      // silently defaults to Sunday. The server fetch below (and
+      // isSameWeek(..., { weekStartsOn: 1 }) a few lines up) both use
+      // Monday-start weeks, so without pinning this the same way, the
+      // calendar grid silently renders a week one day offset from the data
+      // it was given whenever "today" is a Sunday -- the booked appointment
+      // is there, just not in the visible 7-day window.
+      startOfWeek: (date: Date) => startOfWeek(date, { weekStartsOn: 1 }),
       getDay,
       locales: {},
     });

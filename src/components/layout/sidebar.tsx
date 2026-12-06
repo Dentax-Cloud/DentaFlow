@@ -19,6 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { ModeBadge } from "@/components/layout/mode-badge";
+import { isSoloMode } from "@/lib/clinic-mode";
 import { AccentColorPicker } from "@/components/layout/accent-color-picker";
 import { getAccentColorSwatch, type AccentColorId } from "@/lib/ui-theme/accent-color";
 
@@ -117,7 +118,7 @@ export function Sidebar({
       {futuristicUiEnabled && (
         <div className="flex items-center justify-between gap-2 border-b px-6 py-3">
           <ModeBadge
-            mode="enterprise"
+            mode={isSoloMode(clinicMode) ? "solo" : "enterprise"}
             accentColor={getAccentColorSwatch(accentColorId).color}
             accentColorDim={getAccentColorSwatch(accentColorId).dim}
           />
