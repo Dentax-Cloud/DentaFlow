@@ -59,6 +59,11 @@ type Props = {
   canWrite?: boolean;
   /** Narrow front-desk capability: record a payment without full billing write access. */
   canCollectPayment?: boolean;
+  /** Solo-clinic presentation pass: de-emphasizes the Insurance claims link
+   * (still reachable, just not a primary toolbar button) since a solo
+   * practice is disproportionately cash/self-pay. No calculation or
+   * permission change. Enterprise behavior is unchanged. */
+  isSolo?: boolean;
 };
 
 export function BillingClient({
@@ -68,6 +73,7 @@ export function BillingClient({
   countryCode,
   canWrite = false,
   canCollectPayment = false,
+  isSolo = false,
 }: Props) {
   const router = useRouter();
   const money = (amount: number) => formatCurrency(amount, countryCode);
@@ -222,11 +228,21 @@ export function BillingClient({
               </span>
             )}
           </p>
+          {isSolo && (
+            <Link
+              href="/billing/claims"
+              className="mt-1 inline-block text-xs font-medium text-muted-foreground hover:text-primary hover:underline"
+            >
+              Insurance claims
+            </Link>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild>
-            <Link href="/billing/claims">Insurance claims</Link>
-          </Button>
+          {!isSolo && (
+            <Button variant="outline" asChild>
+              <Link href="/billing/claims">Insurance claims</Link>
+            </Button>
+          )}
           {canWrite ? (
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>

@@ -5,6 +5,7 @@ import { serializeDecimal, serializeEntity } from "@/lib/utils/serialize";
 import { hasPermission, PERMISSIONS } from "@/lib/rbac/permissions";
 import { requireStaffMemberRole } from "@/lib/rbac/staff-role";
 import { BillingClient } from "./billing-client";
+import { isSoloClinic } from "@/lib/clinic-type";
 
 export default async function BillingPage() {
   const ctx = await requireRouteAccess("billing", "read");
@@ -29,6 +30,9 @@ export default async function BillingPage() {
       countryCode={ctx.tenant.countryCode}
       canWrite={canWrite}
       canCollectPayment={canCollectPayment}
+      isSolo={isSoloClinic(
+        (ctx.tenant as { clinicType?: string | null }).clinicType,
+      )}
     />
   );
 }

@@ -6,12 +6,21 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { can, hasPermission, PERMISSIONS } from "@/lib/rbac/permissions";
 import { requireStaffMemberRole } from "@/lib/rbac/staff-role";
+import { isSoloClinic } from "@/lib/clinic-type";
 
 export default async function InventoryPage() {
   const ctx = await requireRouteAccess("inventory", "read");
   const role = requireStaffMemberRole(ctx);
   const canSeeChairs = can(role, "read", "chair_inventory");
   const canWrite = hasPermission(role, PERMISSIONS.inventory.write);
+  // Solo-clinic presentation pass: a one-chair practice has no chair-to-chair
+  // stock distinction worth a dedicated page, so this link is dropped rather
+  // than hidden-but-reachable (unlike the Billing insurance-claims change) —
+  // there is no "chair stock" concept to discover here with a single chair.
+  // Purely presentational: the route and permission check are unchanged.
+  const isSolo = isSoloClinic(
+    (ctx.tenant as { clinicType?: string | null }).clinicType,
+  );
 
   const [items, chairs, staff] = await Promise.all([
     db.inventoryItem.findMany({
@@ -62,7 +71,7 @@ export default async function InventoryPage() {
         <Button variant="outline" size="sm" asChild>
           <Link href="/inventory/suppliers">Suppliers</Link>
         </Button>
-        {canSeeChairs && (
+        {canSeeChairs && !isSolo && (
           <Button variant="outline" size="sm" asChild>
             <Link href="/inventory/chairs">Chair stock</Link>
           </Button>

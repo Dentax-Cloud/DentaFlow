@@ -16,6 +16,7 @@ import { EncounterQueuePanel } from "@/components/clinical/encounter-queue-panel
 import { ClinicalBrowseLinks } from "@/components/clinical/clinical-browse-links";
 import { ClinicalPageClient } from "./clinical-client";
 import { findOpenUnbilledEncounterForPatient } from "@/lib/encounter/legacy-invoice-guard";
+import { isSoloClinic } from "@/lib/clinic-type";
 
 export default async function ClinicalPage({
   searchParams,
@@ -132,6 +133,9 @@ export default async function ClinicalPage({
         countryCode={ctx.tenant.countryCode}
         timezone={ctx.tenant.timezone}
         blockVisitInvoice={Boolean(openEncounter)}
+        isSolo={isSoloClinic(
+          (ctx.tenant as { clinicType?: string | null }).clinicType,
+        )}
       />
     </div>
   );

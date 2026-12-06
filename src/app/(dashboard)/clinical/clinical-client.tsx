@@ -32,7 +32,7 @@ import { ToothConditionType } from "@prisma/client";
 import type { TreatmentSuggestion } from "@/lib/ai";
 import { ProcedureVisitPanel } from "@/components/clinical/procedure-visit-panel";
 import type { ProcedureCatalog } from "@prisma/client";
-import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Loader2, RefreshCw, Sparkles } from "lucide-react";
 
 function updateClinicalUrl(patientId: string, appointmentId?: string) {
   const params = new URLSearchParams();
@@ -55,6 +55,7 @@ export function ClinicalPageClient({
   countryCode,
   timezone,
   blockVisitInvoice = false,
+  isSolo = false,
 }: {
   canWriteClinical?: boolean;
   patients: { id: string; firstName: string; lastName: string; patientNumber: string }[];
@@ -69,6 +70,10 @@ export function ClinicalPageClient({
   timezone?: string | null;
   /** True when an open spine Encounter exists for this patient — omit visit invoice UI entirely. */
   blockVisitInvoice?: boolean;
+  /** Solo-clinic presentation pass: surfaces the AI treatment-suggestion
+   * trigger at the top level (no tooth selection required) instead of only
+   * inside ToothDetailPanel. Enterprise behavior is unchanged. */
+  isSolo?: boolean;
 }) {
   const [patientId, setPatientId] = useState(selectedPatientId ?? "");
   const [chartData, setChartData] = useState<ToothChartData>(initialChartData);
@@ -441,6 +446,37 @@ export function ClinicalPageClient({
       {showChart && (
         <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
           <div className="space-y-6">
+            {isSolo && patientId && canWriteClinical && (
+              <Card className="border-primary/30 bg-primary/5">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                    AI treatment assistant
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-wrap items-center gap-3">
+                  <p className="min-w-[200px] flex-1 text-sm text-muted-foreground">
+                    Generate a phased treatment plan (basic &amp; premium options) from
+                    this patient&apos;s chart and history — review and save, no tooth
+                    selection needed.
+                  </p>
+                  <Button
+                    onClick={() => void handleSuggestTreatment()}
+                    disabled={treatmentLoading}
+                    size="sm"
+                  >
+                    {treatmentLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                        Generating…
+                      </>
+                    ) : (
+                      "Suggest treatment plan"
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
             <div className={chartLoading ? "pointer-events-none opacity-50" : undefined}>
               <Odontogram
                 data={chartData}
