@@ -293,7 +293,7 @@ model Patient {
   id                    String             @id @default(cuid())
   tenantId              String
   patientNumber         String
-  patientId             String?
+  patientId             String
   branchCode            String?
   branchSeq             Int?
   photoUrl              String?
@@ -379,6 +379,7 @@ model Patient {
   marketingOptOut       Boolean               @default(false)
 
   @@unique([tenantId, patientNumber])
+  @@unique([tenantId, patientId])
   @@index([tenantId])
   @@index([tenantId, lastName, firstName])
   @@index([patientId])

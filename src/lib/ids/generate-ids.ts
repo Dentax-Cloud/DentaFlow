@@ -484,28 +484,15 @@ export async function assignCodestoExistingTenant(tenantId: string) {
     });
   }
 
-  const branches = await db.branch.findMany({
-    where: { tenantId },
-    orderBy: { createdAt: "asc" },
-  });
-
-  const defaultBranch = branches[0];
-  if (!defaultBranch) return { tenantCode, globalTenantId, patientsUpdated: 0 };
-
-  const patients = await db.patient.findMany({
-    where: { tenantId, patientId: null },
-    orderBy: { createdAt: "asc" },
-  });
-
-  let patientsUpdated = 0;
-  for (const patient of patients) {
-    const { patientId, patientSeq, branchCode } = await generatePatientId(defaultBranch.id);
-    await db.patient.update({
-      where: { id: patient.id },
-      data: { patientId, branchSeq: patientSeq, branchCode },
-    });
-    patientsUpdated++;
-  }
-
-  return { tenantCode, globalTenantId, patientsUpdated };
+  // F-10: patientId is now a required, per-tenant-unique column (see
+  // prisma/migrations/20261205000001_finalize_patient_id_not_null_unique).
+  // A Patient row can no longer exist without one, so the backfill loop
+  // this function used to run here (finding patients with patientId: null
+  // and assigning one) is structurally dead -- there is nothing left to
+  // backfill, and Patient.patientId being a required String no longer
+  // even allows expressing that filter. Kept as a no-op returning
+  // patientsUpdated: 0 (rather than deleted outright) so this function's
+  // return shape, and every existing call site / UI reading it, stay
+  // unchanged.
+  return { tenantCode, globalTenantId, patientsUpdated: 0 };
 }

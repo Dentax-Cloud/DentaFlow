@@ -7,20 +7,23 @@ import { assignCodestoExistingTenant } from "@/lib/ids/generate-ids";
 export async function getIdMigrationStatus() {
   const ctx = await requireTenantContext();
 
-  const [tenant, branchCount, branchesWithCode, patientTotal, patientsWithId] =
-    await Promise.all([
-      db.tenant.findUnique({
-        where: { id: ctx.tenantId },
-        select: { tenantCode: true, globalTenantId: true, countryCode: true },
-      }),
-      db.branch.count({ where: { tenantId: ctx.tenantId } }),
-      db.branch.count({ where: { tenantId: ctx.tenantId, branchCode: { not: null } } }),
-      db.patient.count({ where: { tenantId: ctx.tenantId, deletedAt: null } }),
-      db.patient.count({
-        where: { tenantId: ctx.tenantId, deletedAt: null, patientId: { not: null } },
-      }),
-    ]);
+  const [tenant, branchCount, branchesWithCode, patientTotal] = await Promise.all([
+    db.tenant.findUnique({
+      where: { id: ctx.tenantId },
+      select: { tenantCode: true, globalTenantId: true, countryCode: true },
+    }),
+    db.branch.count({ where: { tenantId: ctx.tenantId } }),
+    db.branch.count({ where: { tenantId: ctx.tenantId, branchCode: { not: null } } }),
+    db.patient.count({ where: { tenantId: ctx.tenantId, deletedAt: null } }),
+  ]);
 
+  // F-10: patientId is now a required, per-tenant-unique column (see
+  // prisma/migrations/20261205000001_finalize_patient_id_not_null_unique)
+  // -- every non-deleted patient is guaranteed to have one, and Prisma's
+  // generated type for a required String field no longer even allows
+  // filtering on `patientId: { not: null }`. This always reads 0 pending
+  // now; kept (rather than removed) so the existing id-migration-client.tsx
+  // UI keeps working unchanged.
   return {
     tenantCode: tenant?.tenantCode ?? null,
     globalTenantId: tenant?.globalTenantId ?? null,
@@ -28,8 +31,8 @@ export async function getIdMigrationStatus() {
     branchesTotal: branchCount,
     branchesWithCode,
     patientsTotal: patientTotal,
-    patientsWithId,
-    patientsPending: patientTotal - patientsWithId,
+    patientsWithId: patientTotal,
+    patientsPending: 0,
   };
 }
 

@@ -1,5 +1,7 @@
 # Before deploying this migration
 
+**STATUS: DONE -- checked 2026-12-06, see README.md for the results and what changed.**
+
 This migration (`migration.sql`) makes `Patient.patientId` required and adds
 `@@unique([tenantId, patientId])`. It will **refuse to apply** if any row
 would violate that (see the `DO $$ ... RAISE EXCEPTION` guard at the top of
