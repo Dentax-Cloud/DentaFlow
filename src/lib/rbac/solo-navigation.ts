@@ -9,6 +9,7 @@ import {
   Settings,
   Calendar,
   CalendarPlus,
+  Sparkles,
 } from "lucide-react";
 
 /** Simplified navigation for solo-doctor clinics. */
@@ -69,6 +70,13 @@ export const SOLO_NAV_ITEMS: NavItem[] = [
     icon: Package,
     resource: "inventory",
     action: "read",
+  },
+  {
+    href: "/ai",
+    label: "AI Assistant",
+    icon: Sparkles,
+    resource: "ai",
+    action: "use",
   },
   {
     href: "/admin",

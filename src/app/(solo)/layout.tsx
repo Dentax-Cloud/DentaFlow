@@ -22,6 +22,7 @@ const NAV = [
   { href: "/clinical", label: "Clinical" },
   { href: "/billing", label: "Billing" },
   { href: "/inventory", label: "Inventory" },
+  { href: "/ai", label: "AI Assistant" },
   { href: "/admin", label: "Practice" },
 ];
 

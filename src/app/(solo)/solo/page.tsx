@@ -1,5 +1,10 @@
 import Link from "next/link";
 import { getTenantContext } from "@/lib/tenant/context";
+import { SoloTodayBoard } from "@/components/solo/solo-today-board";
+import {
+  getSoloAttentionDigest,
+  getSoloTodayAppointments,
+} from "@/app/(dashboard)/features/dashboard/solo-queries";
 
 const ACTIONS = [
   {
@@ -38,11 +43,22 @@ const ACTIONS = [
     desc: "Stock and supplies",
     accent: "from-slate-500 to-slate-700",
   },
+  {
+    href: "/ai",
+    title: "Ask AI",
+    desc: "Chat with your clinical & admin assistant",
+    accent: "from-fuchsia-500 to-purple-600",
+  },
 ];
 
 export default async function SoloTodayPage() {
   const ctx = await getTenantContext();
   const clinicName = ctx?.tenant.name ?? "Your clinic";
+
+  const [appointments, digest] = await Promise.all([
+    getSoloTodayAppointments(),
+    getSoloAttentionDigest(),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -50,55 +66,29 @@ export default async function SoloTodayPage() {
         <div>
           <p className="text-sm font-medium text-primary">Good day</p>
           <h2 className="text-3xl font-bold tracking-tight text-foreground">Today at {clinicName}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Your solo clinic action hub — book, treat, and bill from one place.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Your solo clinic command center — everything that needs you today, in one place.</p>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {ACTIONS.map((action) => (
-          <Link
-            key={action.href}
-            href={action.href}
-            className="group rounded-2xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-          >
-            <div className={`mb-4 h-1.5 w-10 rounded-full bg-gradient-to-r ${action.accent}`} />
-            <p className="text-lg font-semibold text-foreground">{action.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{action.desc}</p>
-            <p className="mt-3 text-sm font-medium text-primary opacity-0 transition group-hover:opacity-100">
-              Open →
-            </p>
-          </Link>
-        ))}
-      </div>
+      <SoloTodayBoard appointments={appointments} digest={digest} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl border bg-card p-6 lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-foreground">Today&apos;s schedule</h3>
-            <Link href="/appointments" className="text-sm font-medium text-primary hover:underline">
-              View calendar
-            </Link>
-          </div>
-          <div className="mt-4 rounded-xl border border-dashed bg-muted/50 p-6 text-center">
-            <p className="text-sm text-muted-foreground">No appointments yet.</p>
+      <div>
+        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Quick actions</h3>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {ACTIONS.map((action) => (
             <Link
-              href="/appointments/book"
-              className="mt-3 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              key={action.href}
+              href={action.href}
+              className="group rounded-2xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
             >
-              Book the first patient
+              <div className={`mb-4 h-1.5 w-10 rounded-full bg-gradient-to-r ${action.accent}`} />
+              <p className="text-lg font-semibold text-foreground">{action.title}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{action.desc}</p>
+              <p className="mt-3 text-sm font-medium text-primary opacity-0 transition group-hover:opacity-100">
+                Open →
+              </p>
             </Link>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border bg-card p-6">
-          <h3 className="text-lg font-semibold text-foreground">Quick links</h3>
-          <ul className="mt-4 space-y-2 text-sm">
-            <li><Link href="/patients" className="text-foreground/80 hover:text-primary">Add or find a patient</Link></li>
-            <li><Link href="/appointments/book" className="text-foreground/80 hover:text-primary">Book an appointment</Link></li>
-            <li><Link href="/clinical/chair-setup" className="text-foreground/80 hover:text-primary">Prepare chair and tray</Link></li>
-            <li><Link href="/billing" className="text-foreground/80 hover:text-primary">Create an invoice</Link></li>
-            <li><Link href="/admin" className="text-foreground/80 hover:text-primary">Clinic settings</Link></li>
-          </ul>
+          ))}
         </div>
       </div>
     </div>
