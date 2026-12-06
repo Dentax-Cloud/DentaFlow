@@ -12,6 +12,7 @@ import {
   CalendarClock,
   FileText,
   Heart,
+  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -31,6 +32,8 @@ import {
 } from "lucide-react";
 import { PersonAvatar } from "@/components/profile/person-avatar";
 import { PatientProfileEditor } from "@/components/patients/patient-profile-editor";
+import { explainPatientChurnRisk } from "@/app/(dashboard)/features/dashboard/risk-explain-actions";
+import type { ChurnPrediction } from "@/lib/ai";
 import type { PatientFormField } from "@/lib/countries/patient-form-config";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -325,6 +328,21 @@ export function PatientDetailClient({
 }: PatientDetailClientProps) {
   const [idCardOpen, setIdCardOpen] = useState(false);
   const [labelOpen, setLabelOpen] = useState(false);
+  // Question 5: on-demand only -- never called on page load. A click here is
+  // the only place this page ever calls the LLM-based predictChurnRisk.
+  const [explainingChurn, setExplainingChurn] = useState(false);
+  const [churnExplanation, setChurnExplanation] = useState<ChurnPrediction | null>(null);
+
+  async function explainChurn() {
+    setExplainingChurn(true);
+    const result = await explainPatientChurnRisk({ patientId: patient.id });
+    setExplainingChurn(false);
+    if (result.success) {
+      setChurnExplanation(result.data);
+    } else {
+      toast.error(result.error);
+    }
+  }
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [editingProfile, setEditingProfile] = useState(startInEditMode);
   const [marketingOptOut, setMarketingOptOutState] = useState(
@@ -491,9 +509,23 @@ export function PatientDetailClient({
                   </Badge>
                 )}
                 {patient.churnRisk && (
-                  <Badge variant={riskBadgeVariant(patient.churnRisk)} className="gap-1">
-                    Churn {patient.churnRisk.toLowerCase()}
-                  </Badge>
+                  <>
+                    <Badge variant={riskBadgeVariant(patient.churnRisk)} className="gap-1">
+                      Churn {patient.churnRisk.toLowerCase()}
+                    </Badge>
+                    <button
+                      type="button"
+                      onClick={() => void explainChurn()}
+                      disabled={explainingChurn}
+                      className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                    >
+                      {explainingChurn ? (
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                      ) : (
+                        "Why?"
+                      )}
+                    </button>
+                  </>
                 )}
                 {(patient.allergies?.length ?? 0) > 0 && (
                   <Badge variant="destructive">
@@ -502,6 +534,23 @@ export function PatientDetailClient({
                   </Badge>
                 )}
               </div>
+              {churnExplanation && (
+                <div className="mt-2 max-w-xl rounded-lg bg-muted/40 p-2 text-xs text-muted-foreground">
+                  <p className="font-medium text-foreground">
+                    {churnExplanation.riskLevel} risk · score {churnExplanation.score}/100
+                  </p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {churnExplanation.factors.map((factor, i) => (
+                      <li key={i}>{factor}</li>
+                    ))}
+                  </ul>
+                  {churnExplanation.recommendedActions.length > 0 && (
+                    <p className="mt-1">
+                      Suggested: {churnExplanation.recommendedActions.join("; ")}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

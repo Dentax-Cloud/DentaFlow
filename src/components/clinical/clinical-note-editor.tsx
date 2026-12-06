@@ -13,7 +13,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RichTextEditor } from "./rich-text-editor";
-import { Loader2, Mic, MicOff, Printer, Sparkles, Wand2 } from "lucide-react";
+import {
+  CircleDot,
+  Loader2,
+  Mic,
+  MicOff,
+  Printer,
+  ShieldCheck,
+  Sparkles,
+  Square,
+  Wand2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   renderTemplate,
@@ -26,7 +36,12 @@ import {
   getNoteSignContext,
   signClinicalNote,
 } from "@/app/(dashboard)/features/clinical/note-actions";
+import {
+  createVoiceRecording,
+  transcribeVoiceRecording,
+} from "@/app/(dashboard)/features/clinical/voice-recording-actions";
 import { plainTextToHtml } from "@/lib/clinical/render-template";
+import { useUploadThing } from "@/lib/uploadthing-client";
 
 export type ClinicalTemplateOption = {
   id: string;
@@ -138,7 +153,27 @@ export function ClinicalNoteEditor({
   const lastChartSummaryRef = useRef(chartSummary);
   const printRef = useRef<HTMLDivElement>(null);
 
+  // §5.4 voice-to-SOAP-note capture. Separate from the Dictate button above
+  // (live, in-browser Web Speech transcription, nothing ever recorded or
+  // stored) -- this one actually records audio, so it carries its own
+  // per-visit consent step and a short, disclosed retention window, matching
+  // the policy confirmed before this was built.
+  const [voiceStep, setVoiceStep] = useState<
+    "idle" | "consent" | "recording" | "processing"
+  >("idle");
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const { startUpload: startVoiceUpload } = useUploadThing("clinicalVoiceRecording", {
+    onUploadError: (e) => {
+      toast.error(e.message);
+      setVoiceStep("idle");
+    },
+  });
+
   const speechSupported = typeof window !== "undefined" && !!getSpeechRecognition();
+  const voiceCaptureSupported =
+    typeof window !== "undefined" && typeof window.MediaRecorder !== "undefined";
 
   const defaultTemplate =
     templates.find((t) => t.isDefault && t.type === "SOAP") ?? templates[0];
@@ -200,12 +235,117 @@ export function ClinicalNoteEditor({
     setListening(true);
   }, [onRawNotesChange, rawNotes]);
 
+  const stopVoiceCaptureStream = useCallback(() => {
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+  }, []);
+
   useEffect(() => {
     return () => {
       stopListening();
+      stopVoiceCaptureStream();
       if (autoGenTimeoutRef.current) clearTimeout(autoGenTimeoutRef.current);
     };
-  }, [stopListening]);
+  }, [stopListening, stopVoiceCaptureStream]);
+
+  function openVoiceConsent() {
+    if (!voiceCaptureSupported) {
+      toast.error("Audio recording is not supported in this browser");
+      return;
+    }
+    setVoiceStep("consent");
+  }
+
+  function cancelVoiceConsent() {
+    setVoiceStep("idle");
+  }
+
+  async function startVoiceRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm")
+        ? "audio/webm"
+        : undefined;
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+      recorder.onstop = () => {
+        stopVoiceCaptureStream();
+        void processRecordedAudio();
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setVoiceStep("recording");
+    } catch {
+      toast.error("Microphone access was denied or is unavailable");
+      setVoiceStep("idle");
+    }
+  }
+
+  function stopVoiceRecording() {
+    mediaRecorderRef.current?.stop();
+  }
+
+  async function processRecordedAudio() {
+    setVoiceStep("processing");
+    try {
+      const blob = new Blob(audioChunksRef.current, {
+        type: audioChunksRef.current[0]?.type || "audio/webm",
+      });
+      audioChunksRef.current = [];
+      if (blob.size === 0) {
+        toast.error("No audio was captured");
+        setVoiceStep("idle");
+        return;
+      }
+
+      const file = new File([blob], `visit-recording-${Date.now()}.webm`, {
+        type: blob.type,
+      });
+      const uploaded = await startVoiceUpload([file], { patientId });
+      if (!uploaded?.[0]) {
+        setVoiceStep("idle");
+        return;
+      }
+
+      const createResult = await createVoiceRecording({
+        patientId,
+        appointmentId,
+        audioUrl: uploaded[0].url,
+        consentAcknowledged: true,
+      });
+      if (!createResult.success) {
+        toast.error(createResult.error);
+        setVoiceStep("idle");
+        return;
+      }
+
+      const transcribeResult = await transcribeVoiceRecording({
+        recordingId: createResult.data.id,
+      });
+      if (!transcribeResult.success) {
+        toast.error(transcribeResult.error);
+        setVoiceStep("idle");
+        return;
+      }
+
+      const transcript = transcribeResult.data.transcript.trim();
+      const next = rawNotes.trim()
+        ? `${rawNotes.trim()} ${transcript}`
+        : transcript;
+      onRawNotesChange(next);
+      toast.success("Recording transcribed — review the text below before generating SOAP");
+    } catch {
+      toast.error("Could not process the recording");
+    } finally {
+      setVoiceStep("idle");
+    }
+  }
 
   useEffect(() => {
     if (!autoFromChart || disabled || generating) return;
@@ -499,6 +639,34 @@ export function ClinicalNoteEditor({
               {listening ? "Stop" : "Dictate"}
             </Button>
           )}
+          {voiceCaptureSupported && (
+            <Button
+              type="button"
+              variant={voiceStep === "recording" ? "destructive" : "outline"}
+              size="sm"
+              disabled={disabled || voiceStep === "processing"}
+              onClick={
+                voiceStep === "recording"
+                  ? stopVoiceRecording
+                  : voiceStep === "idle"
+                    ? openVoiceConsent
+                    : undefined
+              }
+            >
+              {voiceStep === "processing" ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : voiceStep === "recording" ? (
+                <Square className="mr-2 h-4 w-4" />
+              ) : (
+                <CircleDot className="mr-2 h-4 w-4" />
+              )}
+              {voiceStep === "processing"
+                ? "Transcribing…"
+                : voiceStep === "recording"
+                  ? "Stop recording"
+                  : "Record visit"}
+            </Button>
+          )}
           <Button
             type="button"
             size="sm"
@@ -523,6 +691,28 @@ export function ClinicalNoteEditor({
             AI enhance
           </Button>
         </div>
+
+        {voiceStep === "consent" && (
+          <div className="space-y-2 rounded-md border bg-muted/30 p-3 text-sm">
+            <p className="flex items-center gap-2 font-medium">
+              <ShieldCheck className="h-4 w-4 text-dental" />
+              Before recording
+            </p>
+            <p className="text-muted-foreground">
+              Confirm the patient has been told this visit is being recorded to help write their
+              notes. The recording is transcribed automatically and the audio is deleted within 48
+              hours — only the reviewed text below becomes part of the note.
+            </p>
+            <div className="flex gap-2">
+              <Button type="button" size="sm" onClick={() => void startVoiceRecording()}>
+                Start recording
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={cancelVoiceConsent}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
 
         {chartSummary && chartSummary !== "No charted findings." && (
           <details className="rounded-md border bg-muted/30 p-3 text-xs">

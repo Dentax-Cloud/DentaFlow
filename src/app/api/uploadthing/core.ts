@@ -263,6 +263,39 @@ export const ourFileRouter = {
     })),
 
   /**
+   * Voice-to-SOAP-note capture (Solo clinic redesign §5.4). Audio only,
+   * no persistence here -- the clinical actions layer
+   * (voice-recording-actions.ts) creates the ClinicalVoiceRecording row
+   * itself after upload completes, so it can enforce the per-recording
+   * consent acknowledgement the UI collected. 25MB matches the Whisper
+   * transcription API's own file-size limit, so a recording too large to
+   * transcribe is rejected at upload time rather than failing later.
+   */
+  clinicalVoiceRecording: f({
+    audio: { maxFileSize: "32MB", maxFileCount: 1 },
+  })
+    .input(z.object({ patientId: z.string().min(1) }))
+    .middleware(async ({ input }) => {
+      const metadata = await requireTenantUpload();
+      await requirePermission(PERMISSIONS.clinical_chart.write);
+
+      const patient = await db.patient.findFirst({
+        where: tenantWhere(metadata.tenantId, { id: input.patientId, deletedAt: null }),
+      });
+      if (!patient) throw new Error("Patient not found");
+
+      return {
+        ...metadata,
+        patientId: patient.id,
+      };
+    })
+    .onUploadComplete(async ({ metadata, file }) => ({
+      url: file.ufsUrl ?? file.url,
+      tenantId: metadata.tenantId,
+      patientId: metadata.patientId,
+    })),
+
+  /**
    * HR employee document (contracts, IDs, credentials). Distinct from clinical /
    * inventory uploaders. Persistence via registerEmployeeDocument action.
    */

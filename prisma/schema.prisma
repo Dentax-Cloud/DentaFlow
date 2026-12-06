@@ -77,6 +77,7 @@ model Tenant {
   toothConditionVersions ToothConditionVersion[]
   treatmentPlanShares  TreatmentPlanShare[]
   clinicalImages       ClinicalImage[]
+  clinicalVoiceRecordings ClinicalVoiceRecording[]
   photoSeries          PhotoSeries[]
   casePresentations    CasePresentation[]
   emergencyIntakes     EmergencyIntake[]
@@ -342,6 +343,7 @@ model Patient {
   perioCharts       PerioChart[]
   chairsideSessions ChairsideSession[]
   clinicalImages    ClinicalImage[]
+  clinicalVoiceRecordings ClinicalVoiceRecording[]
   photoSeries       PhotoSeries[]
   casePresentations CasePresentation[]
   emergencyIntakes  EmergencyIntake[]
@@ -895,6 +897,39 @@ model PhotoSeries {
 
   @@index([tenantId])
   @@index([patientId])
+}
+
+/// Module: Solo clinic redesign (§5.4) -- voice-to-SOAP-note capture.
+/// A clinician-initiated recording tied to a patient (and optionally a
+/// specific appointment), transcribed via Whisper, with the transcript fed
+/// into the existing generateClinicalNotes SOAP pipeline for review/sign
+/// (F-07 gate unchanged -- nothing here bypasses clinician review).
+/// Retention: raw audio is deleted ~48h after creation by a worker job
+/// (see src/lib/clinical/voice-recording-lifecycle.ts); the transcript (text
+/// only, no audio) is kept since it is the input the clinician reviewed into
+/// a signed note, same as any other rawNotes/dictation text already stored.
+model ClinicalVoiceRecording {
+  id                    String    @id @default(cuid())
+  tenantId              String
+  patientId             String
+  appointmentId         String?
+  recordedByStaffId     String
+  /// recorded | transcribing | transcribed | failed
+  status                String    @default("recorded")
+  audioUrl              String?
+  audioDeletedAt        DateTime?
+  transcript            String?
+  consentAcknowledgedAt DateTime
+  createdAt             DateTime  @default(now())
+  /// Audio auto-deletes after this (~48h after createdAt) -- see the
+  /// retention-cleanup worker job.
+  expiresAt             DateTime
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, patientId])
+  @@index([expiresAt])
 }
 
 model CasePresentation {

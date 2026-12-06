@@ -15,6 +15,7 @@ import { db } from "@/lib/db";
 import { sendAppointmentReminder, sendTrialExpiryWarning, sendMail } from "@/lib/mail";
 import { parseRecallSettings } from "@/lib/recall/helpers";
 import { expireStaleChairsideSessions } from "@/lib/clinical/chairside-lifecycle";
+import { deleteExpiredVoiceRecordingAudio } from "@/lib/clinical/voice-recording-lifecycle";
 import { processStalledProcedureLineEscalation } from "@/lib/procedure-lines/run-stalled-line-escalation";
 import { formatClinicTime, resolveClinicTimezone } from "@/lib/datetime/clinic-timezone";
 import { isPrismaUniqueViolation, workerClaimLogId } from "@/worker/claim";
@@ -30,6 +31,9 @@ const TRIAL_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const RECALL_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const DAILY_BILLING_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const CHAIRSIDE_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+// Hourly is plenty against a ~48h audio retention window -- this just
+// needs to catch each row within an hour or so of expiring, not instantly.
+const VOICE_RECORDING_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 const STALLED_LINE_ESCALATION_INTERVAL_MS = 60 * 60 * 1000;
 const MATERIAL_EXPIRY_INTERVAL_MS = 24 * 60 * 60 * 1000;
 // Scheduled campaigns (F-12) poll on the same cadence as appointment
@@ -150,6 +154,7 @@ async function run() {
   setInterval(runStalledProcedureLineEscalationJob, STALLED_LINE_ESCALATION_INTERVAL_MS);
   setInterval(runMaterialExpiryAlertJob, MATERIAL_EXPIRY_INTERVAL_MS);
   setInterval(runScheduledCampaignDispatchJob, CAMPAIGN_DISPATCH_INTERVAL_MS);
+  setInterval(runVoiceRecordingCleanupJob, VOICE_RECORDING_CLEANUP_INTERVAL_MS);
 
   console.log("[worker] Jobs scheduled. Running…");
 }
@@ -165,6 +170,7 @@ async function runAllJobs() {
     runStalledProcedureLineEscalationJob(),
     runMaterialExpiryAlertJob(),
     runScheduledCampaignDispatchJob(),
+    runVoiceRecordingCleanupJob(),
   ]);
 }
 
@@ -487,6 +493,19 @@ async function runChairsideStaleSessionJob() {
     }
   } catch (err) {
     console.error("[worker] chairside stale session job failed:", err);
+  }
+}
+
+async function runVoiceRecordingCleanupJob() {
+  try {
+    const { checked, deleted, failed } = await deleteExpiredVoiceRecordingAudio();
+    if (checked > 0) {
+      console.log(
+        `[worker] Voice recording audio retention: checked ${checked}, deleted ${deleted}, failed ${failed}`,
+      );
+    }
+  } catch (err) {
+    console.error("[worker] voice recording cleanup job failed:", err);
   }
 }
 

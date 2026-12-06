@@ -1,4 +1,5 @@
 import { createOpenAI } from "@ai-sdk/openai";
+import OpenAI from "openai";
 import { getSetting } from "@/lib/settings/platform-settings";
 
 export const SYSTEM_SAFETY =
@@ -33,4 +34,17 @@ export async function resolveOpenAIModel(preferred?: string) {
 
 export async function isAIConfigured(): Promise<boolean> {
   return (await getAIClient()) !== null;
+}
+
+/**
+ * Raw OpenAI SDK client, for calls the Vercel `ai`/`@ai-sdk/openai` wrapper
+ * doesn't cover (e.g. `audio.transcriptions` for voice-to-SOAP capture,
+ * §5.4). Reuses the same configured API key as resolveOpenAIModel/chat --
+ * same AI_ENABLED/OPENAI_API_KEY platform settings gate, just a different
+ * SDK surface.
+ */
+export async function resolveRawOpenAIClient(): Promise<OpenAI | null> {
+  const ai = await getAIClient();
+  if (!ai) return null;
+  return new OpenAI({ apiKey: ai.apiKey });
 }

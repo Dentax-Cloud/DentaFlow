@@ -21,11 +21,14 @@ import {
   CheckCircle2,
   FileWarning,
   HeartPulse,
+  Loader2,
   PackageX,
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { updateAppointmentStatus } from "@/app/(dashboard)/features/appointments/actions";
+import { explainAppointmentNoShowRisk } from "@/app/(dashboard)/features/dashboard/risk-explain-actions";
+import type { NoShowPrediction } from "@/lib/ai";
 import type {
   SoloAppointmentRow,
   SoloAttentionDigest,
@@ -59,6 +62,22 @@ export function SoloTodayBoard({
 }) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  // Question 5: the LLM-based predictor stays on-demand, never called on
+  // page load -- this only fires when the clinician clicks "Why?" on a
+  // specific appointment's rule-based no-show badge.
+  const [explainingId, setExplainingId] = useState<string | null>(null);
+  const [explanations, setExplanations] = useState<Record<string, NoShowPrediction>>({});
+
+  async function explainNoShow(appointmentId: string) {
+    setExplainingId(appointmentId);
+    const result = await explainAppointmentNoShowRisk({ appointmentId });
+    setExplainingId(null);
+    if (result.success) {
+      setExplanations((prev) => ({ ...prev, [appointmentId]: result.data }));
+    } else {
+      toast.error(result.error);
+    }
+  }
 
   async function confirm(id: string) {
     setPendingId(id);
@@ -157,37 +176,65 @@ export function SoloTodayBoard({
         ) : (
           <ul className="mt-4 divide-y">
             {appointments.map((apt) => (
-              <li key={apt.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="flex items-center gap-3">
-                  <span className="w-16 text-sm font-medium text-muted-foreground">
-                    {apt.startTime.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-                  </span>
-                  <div>
-                    <Link href={`/patients/${apt.patientId}`} className="font-medium text-foreground hover:text-primary">
-                      {apt.patientName}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">{apt.title}</p>
+              <li key={apt.id} className="flex flex-col gap-1 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="w-16 text-sm font-medium text-muted-foreground">
+                      {apt.startTime.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                    </span>
+                    <div>
+                      <Link href={`/patients/${apt.patientId}`} className="font-medium text-foreground hover:text-primary">
+                        {apt.patientName}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">{apt.title}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {apt.noShowRisk && apt.noShowRisk !== "LOW" && (
+                      <>
+                        <Badge variant={riskBadgeVariant(apt.noShowRisk)} className="gap-1">
+                          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                          No-show {apt.noShowRisk.toLowerCase()}
+                        </Badge>
+                        <button
+                          type="button"
+                          onClick={() => void explainNoShow(apt.id)}
+                          disabled={explainingId === apt.id}
+                          className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                        >
+                          {explainingId === apt.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                          ) : (
+                            "Why?"
+                          )}
+                        </button>
+                      </>
+                    )}
+                    <Badge variant="outline">{STATUS_LABEL[apt.status] ?? apt.status}</Badge>
+                    {apt.status === "SCHEDULED" && (
+                      <button
+                        type="button"
+                        onClick={() => confirm(apt.id)}
+                        disabled={pendingId === apt.id}
+                        className="rounded-md border px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-accent disabled:opacity-50"
+                      >
+                        {pendingId === apt.id ? "Confirming…" : "Confirm"}
+                      </button>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {apt.noShowRisk && apt.noShowRisk !== "LOW" && (
-                    <Badge variant={riskBadgeVariant(apt.noShowRisk)} className="gap-1">
-                      <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                      No-show {apt.noShowRisk.toLowerCase()}
-                    </Badge>
-                  )}
-                  <Badge variant="outline">{STATUS_LABEL[apt.status] ?? apt.status}</Badge>
-                  {apt.status === "SCHEDULED" && (
-                    <button
-                      type="button"
-                      onClick={() => confirm(apt.id)}
-                      disabled={pendingId === apt.id}
-                      className="rounded-md border px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-accent disabled:opacity-50"
-                    >
-                      {pendingId === apt.id ? "Confirming…" : "Confirm"}
-                    </button>
-                  )}
-                </div>
+                {explanations[apt.id] && (
+                  <div className="ml-[76px] rounded-lg bg-muted/40 p-2 text-xs text-muted-foreground">
+                    <p className="font-medium text-foreground">
+                      {explanations[apt.id].riskLevel} risk ({Math.round(explanations[apt.id].confidence * 100)}% confidence)
+                    </p>
+                    <ul className="mt-1 list-disc pl-4">
+                      {explanations[apt.id].factors.map((factor, i) => (
+                        <li key={i}>{factor}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
