@@ -2,6 +2,7 @@ export const runtime = "nodejs";
 
 import { requireRouteAccess } from "@/lib/rbac/require-route-access";
 import { db } from "@/lib/db";
+import { isSoloClinic } from "@/lib/clinic-type";
 import BookAppointmentClient from "./book-appointment-client";
 
 type Props = {
@@ -52,6 +53,9 @@ export default async function BookAppointmentPage({ searchParams }: Props) {
           requiresPreAuth: p.requiresPreAuth,
         }))}
         branches={branches}
+        isSolo={isSoloClinic(
+          (ctx.tenant as { clinicType?: string | null }).clinicType,
+        )}
         initialPrefill={{
           date: date ?? undefined,
           time: time ?? undefined,

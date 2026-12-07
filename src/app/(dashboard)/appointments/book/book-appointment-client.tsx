@@ -33,10 +33,19 @@ type InitialPrefill = {
 export default function BookAppointmentClient({
   procedures,
   branches,
+  isSolo = false,
   initialPrefill,
 }: {
   procedures: Procedure[];
   branches: Branch[];
+  /**
+   * Solo §5.2: a one-doctor practice has nothing to meaningfully "select" --
+   * once availability loads down to exactly one bookable doctor, skip the
+   * picker click and just show who it is. Multi-doctor solo tenants (if any)
+   * still see the full picker, since the auto-select only fires when there's
+   * truly one option.
+   */
+  isSolo?: boolean;
   initialPrefill?: InitialPrefill;
 }) {
   const router = useRouter();
@@ -83,6 +92,26 @@ export default function BookAppointmentClient({
     const match = doctors.find((d) => d.doctorId === initialPrefill.doctorId);
     if (match) setDoctor(match);
   }, [initialPrefill?.doctorId, doctors, doctor]);
+
+  const soloSingleDoctor =
+    isSolo &&
+    doctors.length === 1 &&
+    doctors[0].hasScheduleConfigured &&
+    doctors[0].isWorkingToday &&
+    doctors[0].availableSlots > 0
+      ? doctors[0]
+      : null;
+
+  useEffect(() => {
+    if (soloSingleDoctor && doctor?.doctorId !== soloSingleDoctor.doctorId) {
+      setDoctor(soloSingleDoctor);
+    }
+    // soloSingleDoctor is recomputed every render from `doctors`/`isSolo`, so
+    // depending on its identity (not a stable reference) would re-run every
+    // render; depend on its doctorId instead, which only changes when the
+    // actual auto-selectable doctor changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [soloSingleDoctor?.doctorId]);
 
   useEffect(() => {
     if (step !== 4 || !initialPrefill?.time || !slots.length) return;
@@ -139,13 +168,9 @@ export default function BookAppointmentClient({
     });
   }
 
-  const steps = [
-    "Patient",
-    "Procedure",
-    "Doctor & Date",
-    "Time",
-    "Confirm",
-  ];
+  const steps = isSolo
+    ? ["Patient", "Procedure", "Date", "Time", "Confirm"]
+    : ["Patient", "Procedure", "Doctor & Date", "Time", "Confirm"];
 
   return (
     <div className="space-y-6">
@@ -313,7 +338,9 @@ export default function BookAppointmentClient({
 
       {step === 3 && (
         <div className="bg-card border rounded-xl p-5 space-y-4">
-          <h2 className="font-semibold">Select Doctor & Date</h2>
+          <h2 className="font-semibold">
+            {soloSingleDoctor ? "Select Date" : "Select Doctor & Date"}
+          </h2>
 
           {branches.length > 1 && (
             <div>
@@ -351,7 +378,34 @@ export default function BookAppointmentClient({
             />
           </div>
 
-          {selectedDate && (
+          {selectedDate && soloSingleDoctor && (
+            <div>
+              <label className="text-sm font-medium">Provider</label>
+              <div className="mt-2 flex items-center gap-3 p-4 rounded-xl border bg-gray-50">
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold"
+                  style={{ backgroundColor: soloSingleDoctor.calendarColor }}
+                >
+                  {soloSingleDoctor.doctorName.split(" ")[1]?.[0] ?? "D"}
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium text-sm">
+                    {soloSingleDoctor.doctorName}
+                  </p>
+                  {soloSingleDoctor.specialization && (
+                    <p className="text-xs text-muted-foreground">
+                      {soloSingleDoctor.specialization}
+                    </p>
+                  )}
+                </div>
+                <p className="text-xs font-semibold text-green-600">
+                  🟢 {soloSingleDoctor.availableSlots} slots
+                </p>
+              </div>
+            </div>
+          )}
+
+          {selectedDate && !soloSingleDoctor && (
             <div>
               <label className="text-sm font-medium">Select Doctor</label>
               <div className="mt-2 space-y-2">
