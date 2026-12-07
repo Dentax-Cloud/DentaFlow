@@ -9,7 +9,7 @@ Backups are created with `pg_dump --clean --if-exists` so a restore can drop and
 | Item | Default |
 |------|---------|
 | Backup directory | `/opt/DentaFlow/backups/` |
-| DB container | `dentaflow-db` |
+| DB container | `dentaflow-db-prod` (post 2026-10-21 split; was `dentaflow-db` before) |
 | Scripts | `/opt/DentaFlow/scripts/backup-db.sh`, `restore-db.sh` |
 | Test restore DB | `dentaflow_restore_test` |
 
@@ -55,13 +55,13 @@ A successful drill:
 Inspect the temp database if needed:
 
 ```bash
-docker exec -it dentaflow-db psql -U dentaflow -d dentaflow_restore_test
+docker exec -it dentaflow-db-prod psql -U dentaflow -d dentaflow_restore_test
 ```
 
 Drop the temp database when finished:
 
 ```bash
-docker exec dentaflow-db psql -U dentaflow -d postgres -c 'DROP DATABASE "dentaflow_restore_test";'
+docker exec dentaflow-db-prod psql -U dentaflow -d postgres -c 'DROP DATABASE "dentaflow_restore_test";'
 ```
 
 ## Live restore (HIGH RISK — maintenance window only)
@@ -100,7 +100,7 @@ curl -fsS https://dentax.cloud/api/health
 
 ```bash
 export DENTAFLOW_BACKUP_DIR=/opt/DentaFlow/backups
-export DENTAFLOW_DB_CONTAINER=dentaflow-db
+export DENTAFLOW_DB_CONTAINER=dentaflow-db-prod
 export POSTGRES_USER=dentaflow
 export POSTGRES_DB=dentaflow
 export DENTAFLOW_TEST_DB=dentaflow_restore_test

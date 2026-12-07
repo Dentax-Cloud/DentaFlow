@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Restore DentaFlow PostgreSQL from a gzip SQL dump (run on VPS host).
+# Updated 2026-12-07: default container corrected to dentaflow-db-prod after the
+# 2026-10-21 database split (prod no longer shares a container/DB with dev).
+# Override DENTAFLOW_DB_CONTAINER if your environment differs.
 set -euo pipefail
 
 BACKUP_DIR="${DENTAFLOW_BACKUP_DIR:-/opt/DentaFlow/backups}"
-CONTAINER="${DENTAFLOW_DB_CONTAINER:-dentaflow-db}"
+CONTAINER="${DENTAFLOW_DB_CONTAINER:-dentaflow-db-prod}"
 DB_USER="${POSTGRES_USER:-dentaflow}"
 DB_NAME="${POSTGRES_DB:-dentaflow}"
 TEST_DB_NAME="${DENTAFLOW_TEST_DB:-dentaflow_restore_test}"
