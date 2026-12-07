@@ -3,6 +3,7 @@ export const runtime = "nodejs";
 import { requireRouteAccess } from "@/lib/rbac/require-route-access";
 import { db } from "@/lib/db";
 import { serializeDecimal } from "@/lib/utils/serialize";
+import { isSoloClinic } from "@/lib/clinic-type";
 import ChairSetupClient from "./chair-setup-client";
 import {
   getTodaySession,
@@ -169,6 +170,9 @@ export default async function ChairSetupPage() {
       userRole={userRole}
       currency={tenant?.currency ?? "AED"}
       countryCode={tenant?.countryCode ?? "AE"}
+      isSolo={isSoloClinic(
+        (ctx.tenant as { clinicType?: string | null }).clinicType,
+      )}
       session={
         session
           ? {

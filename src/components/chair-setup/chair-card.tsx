@@ -52,6 +52,14 @@ type Props = {
   sessionOpen: boolean;
   currency: string;
   userRole: string;
+  /**
+   * Solo §5.2: suppress the "No doctor assigned today" warning when the
+   * doctor-chair assignment concept itself is hidden (one-doctor, one-chair
+   * solo practice -- see chair-setup-client.tsx's `hideDoctorSchedule`).
+   * Has no effect when a doctor IS assigned; only hides the empty-state
+   * warning, never a real assignment.
+   */
+  hideUnassignedWarning?: boolean;
   onSetup: () => void;
   onViewDetails: () => void;
   onReturnItems: () => void;
@@ -76,6 +84,7 @@ export function ChairCard({
   sessionOpen,
   currency,
   userRole,
+  hideUnassignedWarning = false,
   onSetup,
   onViewDetails,
   onReturnItems,
@@ -117,25 +126,27 @@ export function ChairCard({
         </div>
       </div>
 
-      <div className="border-b bg-muted px-4 py-3">
-        {assignedDoctor ? (
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-              {doctorInitials(assignedDoctor)}
+      {(assignedDoctor || !hideUnassignedWarning) && (
+        <div className="border-b bg-muted px-4 py-3">
+          {assignedDoctor ? (
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                {doctorInitials(assignedDoctor)}
+              </div>
+              <div>
+                <p className="text-sm font-medium">Dr. {doctorFullName(assignedDoctor)}</p>
+                {schedule && (
+                  <p className="text-xs text-muted-foreground">
+                    {schedule.startTime} – {schedule.endTime}
+                  </p>
+                )}
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-medium">Dr. {doctorFullName(assignedDoctor)}</p>
-              {schedule && (
-                <p className="text-xs text-muted-foreground">
-                  {schedule.startTime} – {schedule.endTime}
-                </p>
-              )}
-            </div>
-          </div>
-        ) : (
-          <p className="text-sm italic text-muted-foreground">No doctor assigned today</p>
-        )}
-      </div>
+          ) : (
+            <p className="text-sm italic text-muted-foreground">No doctor assigned today</p>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-2 border-b px-4 py-2 text-center">
         <div>

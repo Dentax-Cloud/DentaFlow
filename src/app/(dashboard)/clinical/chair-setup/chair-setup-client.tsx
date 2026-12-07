@@ -162,6 +162,19 @@ type Props = {
   userRole: string;
   currency: string;
   countryCode: string;
+  /**
+   * Solo §5.2: a one-doctor, one-chair solo practice has no doctor-to-chair
+   * assignment to manage -- the sole practitioner is obviously the one at
+   * the only chair every day. When true (and there's at most one doctor on
+   * staff -- see `hideDoctorSchedule` below), the "Doctor-Chair Schedule"
+   * tab (manual shift assignment + the appointment-derived read-only table)
+   * is hidden, and chair cards stop showing the "No doctor assigned today"
+   * warning, which would otherwise be permanently (and misleadingly) shown:
+   * this page's `doctors` list only includes DOCTOR/DENTIST/HYGIENIST
+   * roles, and a solo practice's owner is typically the OWNER role, so they
+   * would never appear there to be "assigned" in the first place.
+   */
+  isSolo?: boolean;
 };
 
 type CloseSummaryRow = Awaited<ReturnType<typeof getChairDaySummary>>[number];
@@ -183,6 +196,7 @@ export default function ChairSetupClient({
   userRole,
   currency,
   countryCode,
+  isSolo = false,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -229,6 +243,11 @@ export default function ChairSetupClient({
   const isOpen = sessionStatus === "OPEN";
   const isViewOnly = isDoctorRole(userRole);
   const storeOnly = isStoreRole(userRole);
+  // Guarded on doctor count (not isSolo alone) so a solo-type tenant that
+  // genuinely has more than one doctor on staff (e.g. an associate) still
+  // gets the full doctor-chair scheduling tools -- the same defensive
+  // pattern used for the booking-flow single-doctor auto-select.
+  const hideDoctorSchedule = isSolo && doctors.length <= 1;
 
   const doctorMap = useMemo(() => new Map(doctors.map((d) => [d.id, d])), [doctors]);
 
@@ -593,7 +612,7 @@ export default function ChairSetupClient({
         <Tabs defaultValue={defaultTab}>
           <TabsList className="mb-4 flex h-auto flex-wrap">
             {!storeOnly && <TabsTrigger value="overview">Overview</TabsTrigger>}
-            {!storeOnly && !isViewOnly && (
+            {!storeOnly && !isViewOnly && !hideDoctorSchedule && (
               <TabsTrigger value="schedule">Doctor-Chair Schedule</TabsTrigger>
             )}
             <TabsTrigger value="setup">Tray Setup</TabsTrigger>
@@ -654,6 +673,7 @@ export default function ChairSetupClient({
                       sessionOpen={isOpen}
                       currency={currency}
                       userRole={userRole}
+                      hideUnassignedWarning={hideDoctorSchedule}
                       onSetup={() => openSetupForChair(chair.id)}
                       onViewDetails={() => setViewSetup(setup)}
                       onReturnItems={() =>
@@ -666,7 +686,7 @@ export default function ChairSetupClient({
             </TabsContent>
           )}
 
-          {!storeOnly && !isViewOnly && (
+          {!storeOnly && !isViewOnly && !hideDoctorSchedule && (
             <TabsContent value="schedule" className="space-y-6">
               <div className="space-y-2">
                 <h3 className="text-sm font-semibold">Today&apos;s schedule (from appointments)</h3>
