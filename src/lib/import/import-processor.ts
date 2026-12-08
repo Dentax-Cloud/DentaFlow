@@ -208,26 +208,22 @@ async function createPatientRecord(
     where: { tenantId, deletedAt: null },
     orderBy: { isPrimary: "desc" },
   });
+  if (!branch) throw new Error("No active branch found");
 
-  let patientId: string | undefined;
-  let branchSeq: number | undefined;
-  let branchCode: string | undefined;
-
-  if (branch) {
-    const generated = await generatePatientId(branch.id);
-    patientId = generated.patientId;
-    branchSeq = generated.patientSeq;
-    branchCode = generated.branchCode;
-  }
+  const {
+    patientId,
+    patientSeq: branchSeq,
+    branchCode,
+  } = await generatePatientId(branch.id);
 
   return db.patient.create({
     data: {
       id: randomUUID(),
       tenantId,
       patientNumber: generatePatientNumber(count + 1),
-      patientId: patientId ?? null,
-      branchSeq: branchSeq ?? null,
-      branchCode: branchCode ?? null,
+      patientId,
+      branchSeq,
+      branchCode,
       ...patientData,
     },
   });
