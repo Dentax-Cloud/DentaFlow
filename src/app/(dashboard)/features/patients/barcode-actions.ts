@@ -29,7 +29,7 @@ export async function lookupByBarcode(scannedCode: string) {
 
   if (!patient) {
     const patients = await db.patient.findMany({
-      where: { tenantId: ctx.tenantId, patientId: { not: null }, deletedAt: null },
+      where: { tenantId: ctx.tenantId, deletedAt: null },
       select: {
         id: true,
         patientId: true,
