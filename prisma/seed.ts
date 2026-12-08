@@ -350,6 +350,7 @@ async function main() {
         id: p.id,
         tenantId: tenantA.id,
         patientNumber: p.patientNumber,
+        patientId: p.patientNumber,
         firstName: p.firstName,
         lastName: p.lastName,
         dateOfBirth: new Date(p.dob),
