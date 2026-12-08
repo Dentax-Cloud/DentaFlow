@@ -10,6 +10,7 @@ import { generatePatientNumber } from "@/lib/utils";
 import { splitList } from "@/lib/import/csv";
 import { AuditAction } from "@prisma/client";
 import { getStaffActor } from "@/lib/tenant/context";
+import { generatePatientId } from "@/lib/ids/generate-ids";
 import {
   importInventorySchema,
   importPatientsSchema,
@@ -29,6 +30,12 @@ export const importPatients = createAction({
 
     const result = emptyResult();
     let sequence = await db.patient.count({ where: { tenantId: ctx.tenant.id } });
+
+    const branch = await db.branch.findFirst({
+      where: { tenantId: ctx.tenant.id, deletedAt: null },
+      orderBy: { isPrimary: "desc" },
+    });
+    if (!branch) throw new Error("No active branch found");
 
     for (let i = 0; i < input.rows.length; i++) {
       const row = input.rows[i];
@@ -77,10 +84,16 @@ export const importPatients = createAction({
           if (!ctx.isSuperAdmin) {
             await checkPatientLimit(ctx.tenant.id);
           }
+          const { patientId, patientSeq, branchCode } = await generatePatientId(
+            branch.id,
+          );
           await db.patient.create({
             data: {
               tenantId: ctx.tenant.id,
               patientNumber,
+              patientId,
+              branchSeq: patientSeq,
+              branchCode,
               ...data,
             },
           });
