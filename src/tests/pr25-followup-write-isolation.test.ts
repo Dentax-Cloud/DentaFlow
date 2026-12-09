@@ -247,15 +247,19 @@ describe("PR #25 follow-up — billing/inventory write isolation", () => {
     expect(mockStockCreate).not.toHaveBeenCalled();
   });
 
-  it("RECEPTIONIST can read invoices but cannot Mark sent / Record payment", async () => {
+  it("RECEPTIONIST can read invoices and record payments (checkout) but cannot Mark sent", async () => {
     expect(hasPermission(UserRole.RECEPTIONIST, PERMISSIONS.billing.read)).toBe(true);
     expect(hasPermission(UserRole.RECEPTIONIST, PERMISSIONS.billing.write)).toBe(false);
+    // recordPayment is gated by the narrower billing_collect permission (front-desk
+    // checkout), not billing.write — see the comment on recordPayment in
+    // features/billing/actions.ts for why this is split out.
+    expect(hasPermission(UserRole.RECEPTIONIST, PERMISSIONS.billing_collect.write)).toBe(true);
     mockRequireTenantContext.mockResolvedValue(staffContext(UserRole.RECEPTIONIST, "front"));
     await expect(getInvoices()).resolves.toEqual([expect.objectContaining({ id: "inv_1" })]);
     await expect(markInvoiceSent({ invoiceId: "inv_1" })).resolves.toMatchObject(DENIED);
-    await expect(
-      recordPayment({ invoiceId: "inv_1", amount: 10, method: PaymentMethod.CASH }),
-    ).resolves.toMatchObject(DENIED);
+    const pay = await recordPayment({ invoiceId: "inv_1", amount: 10, method: PaymentMethod.CASH });
+    expect(pay.success).toBe(true);
+    expect(mockPaymentCreate).toHaveBeenCalled();
   });
 
   it("DOCTOR can read invoices but cannot Mark sent / Record payment", async () => {
