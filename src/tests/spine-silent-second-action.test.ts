@@ -65,8 +65,31 @@ describe("spine silent second-action (shared run helper)", () => {
     expect(clientSource).toMatch(
       /disabled=\{\s*!write \|\|[\s\S]{0,400}addLineCooldownCatalogId[\s\S]{0,400}addSpineProcedureLine\(/,
     );
-    expect(around('toStatus: "completed"')).toContain("disabled={!write}");
-    expect(around('toStatus: "completed"')).toContain("transitionSpineProcedureLine");
+    // Module 6 Phase 3b added a second, legitimate "completed" transition: the
+    // anaesthesia/sedation co-sign path (AnaesthesiaCosignDialog's onConfirm). Both
+    // occurrences are checked explicitly rather than relying on the last/only match.
+    const completedIndices: number[] = [];
+    for (
+      let at = clientSource.indexOf('toStatus: "completed"');
+      at !== -1;
+      at = clientSource.indexOf('toStatus: "completed"', at + 1)
+    ) {
+      completedIndices.push(at);
+    }
+    expect(completedIndices).toHaveLength(2);
+    const aroundIndex = (at: number) => clientSource.slice(Math.max(0, at - 400), at + 80);
+
+    // Direct (non-anaesthesia) completion: same disabled={!write}-gated Complete button.
+    expect(aroundIndex(completedIndices[0])).toContain("disabled={!write}");
+    expect(aroundIndex(completedIndices[0])).toContain("transitionSpineProcedureLine");
+
+    // Anaesthesia/sedation completion: the Complete button (same disabled={!write} gate,
+    // see above) routes to the co-sign dialog instead of calling transitionSpineProcedureLine
+    // directly; only confirming the dialog (with cosign credentials) fires it.
+    expect(clientSource).toContain("isAnaesthesiaOrSedationCategory");
+    expect(clientSource).toContain("setCosignLine({ id: line.id, label });");
+    expect(aroundIndex(completedIndices[1])).toContain("transitionSpineProcedureLine");
+    expect(aroundIndex(completedIndices[1])).toContain("cosignEmail");
     expect(around("advanceSpinePastGates(")).toContain("write={write}");
     expect(around("advanceSpinePastGates(")).toContain("run(async () =>");
   });
