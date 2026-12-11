@@ -12,7 +12,7 @@ import {
 } from "@/lib/encounter/state-machine";
 import type { EncounterStatus, EncounterProcedureLineStatus } from "@/lib/encounter/types";
 import type { GateSummary } from "@/lib/encounter/types";
-import { isVerificationStale } from "@/lib/encounter/gates";
+import { resolveInsuranceDrawerLabel } from "@/lib/encounter/gates";
 import type {
   SpineCatalogSnippet,
   SpineEncounterSerialized,
@@ -388,15 +388,10 @@ export function SpineWorkspaceClient({
     if (!hasMounted || !insuranceVerification?.verifiedAt) return "Insurance";
     const verifiedAt = new Date(insuranceVerification.verifiedAt);
     if (!Number.isFinite(verifiedAt.getTime())) return "Insurance";
-    if (
-      isVerificationStale({
-        verifiedAt,
-        staleAfterMinutes: insuranceVerification.staleAfterMinutes,
-      })
-    ) {
-      return "Insurance (stale)";
-    }
-    return "Insurance";
+    return resolveInsuranceDrawerLabel({
+      verifiedAt,
+      staleAfterMinutes: insuranceVerification.staleAfterMinutes,
+    });
   }, [hasMounted, insuranceVerification]);
 
   const findings = clinicalFindings;

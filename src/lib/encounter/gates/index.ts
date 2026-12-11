@@ -72,6 +72,7 @@ export {
   clampStaleAfterMinutes,
   isVerificationStale,
   resolveInsuranceUiDisplay,
+  resolveInsuranceDrawerLabel,
 } from "./insurance";
 export type { InsuranceUiChipStatus, InsuranceUiDisplay } from "./insurance";
 export { evaluateSterilizationGate, evaluateSterilizationGates } from "./sterilization";

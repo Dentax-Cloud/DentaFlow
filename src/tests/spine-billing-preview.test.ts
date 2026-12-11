@@ -131,6 +131,100 @@ describe("buildSpineBillingPreview", () => {
     expect(preview.billableSubtotal).toBe(0);
     expect(preview.gateMessage).toMatch(/No billable/i);
   });
+
+  it("names the specific not-billable reason instead of a generic label (Phase 1 item #2)", () => {
+    const preview = buildSpineBillingPreview({
+      lines: [
+        {
+          id: "line-planned",
+          status: "planned",
+          unitPrice: 100,
+          procedureCatalog: { code: "D0150", name: "Exam", price: 100 },
+          materialUsages: [],
+        },
+        {
+          id: "line-in-progress",
+          status: "in_progress",
+          unitPrice: 100,
+          procedureCatalog: { code: "D0150", name: "Exam", price: 100 },
+          materialUsages: [],
+        },
+        {
+          id: "line-declined",
+          status: "declined",
+          unitPrice: 100,
+          procedureCatalog: { code: "D0150", name: "Exam", price: 100 },
+          materialUsages: [],
+        },
+        {
+          id: "line-interrupted-no-partial",
+          status: "interrupted",
+          unitPrice: 100,
+          procedureCatalog: { code: "D0150", name: "Exam", price: 100 },
+          materialUsages: [],
+        },
+        {
+          id: "line-completed",
+          status: "completed",
+          unitPrice: 100,
+          procedureCatalog: { code: "D0150", name: "Exam", price: 100 },
+          materialUsages: [],
+        },
+        {
+          id: "line-billed",
+          status: "completed",
+          billedInvoiceId: "inv-1",
+          unitPrice: 100,
+          procedureCatalog: { code: "D0150", name: "Exam", price: 100 },
+          materialUsages: [],
+        },
+      ],
+    });
+
+    const byId = Object.fromEntries(preview.lines.map((l) => [l.id, l]));
+
+    // Each reason matches the line's own status (not a generic "not billable").
+    expect(byId["line-planned"].billable).toBe(false);
+    expect(byId["line-planned"].notBillableReason).toBe("planned");
+
+    expect(byId["line-in-progress"].billable).toBe(false);
+    expect(byId["line-in-progress"].notBillableReason).toBe("in progress");
+
+    expect(byId["line-declined"].billable).toBe(false);
+    expect(byId["line-declined"].notBillableReason).toBe("declined");
+
+    expect(byId["line-interrupted-no-partial"].billable).toBe(false);
+    expect(byId["line-interrupted-no-partial"].notBillableReason).toMatch(
+      /^interrupted/,
+    );
+
+    // Billable and already-invoiced lines carry no "not billable" reason —
+    // the drawer renders its own separate label for those cases.
+    expect(byId["line-completed"].billable).toBe(true);
+    expect(byId["line-completed"].notBillableReason).toBeFalsy();
+
+    expect(byId["line-billed"].billable).toBe(false);
+    expect(byId["line-billed"].alreadyInvoiced).toBe(true);
+    expect(byId["line-billed"].notBillableReason).toBeFalsy();
+  });
+
+  it("allows an interrupted line's reason to clear when partial billing is enabled", () => {
+    const preview = buildSpineBillingPreview({
+      lines: [
+        {
+          id: "line-interrupted-partial",
+          status: "interrupted",
+          unitPrice: 100,
+          procedureCatalog: { code: "D0150", name: "Exam", price: 100 },
+          materialUsages: [],
+        },
+      ],
+      interruptOutcome: "abandoned_partial_bill",
+    });
+
+    expect(preview.lines[0].billable).toBe(true);
+    expect(preview.lines[0].notBillableReason).toBeFalsy();
+  });
 });
 
 describe("isMaterialUsageBillableOnInvoice", () => {

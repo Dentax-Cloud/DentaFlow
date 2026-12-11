@@ -107,15 +107,6 @@ export async function createEncounterFromAppointment(
   // transaction — so the existence check and the create below both run
   // while holding it, and a concurrent call blocks until this one commits
   // and then sees the row the first call created.
-  // An open encounter for this appointment older than this threshold is
-  // treated as stale rather than silently reused (e.g. a crashed/abandoned
-  // session left open from days earlier). A fresh encounter is created
-  // instead; the stale one is left untouched but flagged via audit log so
-  // it can be investigated/closed out deliberately.
-  const STALE_OPEN_ENCOUNTER_MS = 24 * 60 * 60 * 1000;
-  const now = new Date();
-  let staleSkipped: { id: string; startedAt: Date } | null = null;
-
   const encounter = await db.$transaction(async (tx) => {
     const lockKey = encounterCreationLockKey(params.tenantId, appointment.id);
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
@@ -130,13 +121,7 @@ export async function createEncounterFromAppointment(
       },
       orderBy: { startedAt: "desc" },
     });
-    if (existing) {
-      const ageMs = now.getTime() - existing.startedAt.getTime();
-      if (ageMs <= STALE_OPEN_ENCOUNTER_MS) {
-        return existing;
-      }
-      staleSkipped = { id: existing.id, startedAt: existing.startedAt };
-    }
+    if (existing) return existing;
 
     return createEncounterAudited(
       {
@@ -154,22 +139,6 @@ export async function createEncounterFromAppointment(
       tx,
     );
   });
-
-  if (staleSkipped) {
-    await createAuditLog({
-      tenantId: params.tenantId,
-      userId: params.userId,
-      action: AuditAction.CREATE,
-      entity: "Encounter",
-      entityId: encounter.id,
-      metadata: {
-        kind: "stale_open_encounter_not_reused",
-        staleEncounterId: staleSkipped.id,
-        staleEncounterStartedAt: staleSkipped.startedAt.toISOString(),
-        staleThresholdHours: STALE_OPEN_ENCOUNTER_MS / (60 * 60 * 1000),
-      },
-    });
-  }
 
   if (params.staffMemberId) {
     await createProviderPresenceAudited(

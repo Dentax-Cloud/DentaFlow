@@ -9,6 +9,7 @@ import {
   evaluateRiskGate,
   evaluateSterilizationGate,
   isVerificationStale,
+  resolveInsuranceDrawerLabel,
   resolveInsuranceUiDisplay,
 } from "@/lib/encounter/gates";
 import { summarizeGatesFromRecords } from "@/lib/encounter/gate-enforcement";
@@ -157,7 +158,7 @@ describe("encounter gates", () => {
   });
 });
 
-describe("Gate Summary vs Running Total insurance chip", () => {
+describe("Gate Summary vs Running Total vs Billing Drawer insurance chip", () => {
   it("agrees on blocked+stale for an eligible but stale verification (Harry Smith class)", () => {
     const now = new Date("2026-08-04T12:00:00Z");
     const v = insurance({
@@ -180,10 +181,14 @@ describe("Gate Summary vs Running Total insurance chip", () => {
       preAuthOverridden: false,
       now,
     });
+    const drawerLabel = resolveInsuranceDrawerLabel(v, now);
 
     expect(gateSummary.insurance).toBe("blocked");
     expect(runningTotal.chipStatus).toBe(gateSummary.insurance);
     expect(runningTotal.reasonTag).toBe("stale");
+    // Item #6: the billing drawer's label text must not drift from the
+    // same Gate Summary / Running Total chip source.
+    expect(drawerLabel).toBe("Insurance (stale)");
   });
 
   it("agrees on cleared when verification is fresh and eligible", () => {
@@ -197,9 +202,18 @@ describe("Gate Summary vs Running Total insurance chip", () => {
       now,
     });
     const runningTotal = resolveInsuranceUiDisplay({ verification: v, now });
+    const drawerLabel = resolveInsuranceDrawerLabel(v, now);
     expect(gateSummary.insurance).toBe("cleared");
     expect(runningTotal.chipStatus).toBe(gateSummary.insurance);
     expect(runningTotal.reasonTag).toBeUndefined();
+    expect(drawerLabel).toBe("Insurance");
+  });
+
+  it("drawer label falls back to a plain label when there is no verification yet", () => {
+    expect(resolveInsuranceDrawerLabel(null)).toBe("Insurance");
+    expect(
+      resolveInsuranceDrawerLabel(insurance({ verifiedAt: null })),
+    ).toBe("Insurance");
   });
 
   it("agrees on overridden when pre-auth override is set", () => {

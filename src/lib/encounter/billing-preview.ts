@@ -31,8 +31,8 @@ export type SpineBillingPreview = {
     billable: boolean;
     /** Line already linked to an invoice (excluded from further billing). */
     alreadyInvoiced: boolean;
-    /** Human-readable reason when billable is false (null when billable or already invoiced). */
-    notBillableReason: string | null;
+    /** Human-readable reason when billable is false (undefined/null when billable or already invoiced). */
+    notBillableReason?: string | null;
   }>;
   /** Sum of all line unit prices (display). */
   proceduresSubtotal: number;

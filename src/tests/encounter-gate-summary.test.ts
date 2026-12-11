@@ -1,0 +1,70 @@
+import { createElement } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { EncounterGateSummary } from "@/components/clinical/encounter-gate-summary";
+import type { GateSummary } from "@/lib/encounter/types";
+
+afterEach(() => {
+  cleanup();
+});
+
+const baseGates: GateSummary = {
+  risk: "cleared",
+  consent: "cleared",
+  insurance: "cleared",
+  sterilization: "pending",
+};
+
+describe("EncounterGateSummary", () => {
+  it("renders each gate chip with its own underlying status", () => {
+    const gates: GateSummary = {
+      risk: "cleared",
+      consent: "blocked",
+      insurance: "pending",
+      sterilization: "unknown",
+    };
+    render(createElement(EncounterGateSummary, { gates }));
+
+    // Each chip's visible status text must match the gate it was given —
+    // this is what would catch a chip silently drifting from the data.
+    expect(screen.getByText("Risk").nextSibling?.textContent).toMatch(/CLEARED/i);
+    expect(screen.getByText("Consent").nextSibling?.textContent).toMatch(/BLOCKED/i);
+    expect(screen.getByText("Insurance").nextSibling?.textContent).toMatch(/PENDING/i);
+    expect(screen.getByText("Sterilization").nextSibling?.textContent).toMatch(/UNKNOWN/i);
+  });
+
+  it("respects insuranceOverridden independent of the raw gates.insurance value", () => {
+    render(
+      createElement(EncounterGateSummary, {
+        gates: { ...baseGates, insurance: "blocked" },
+        insuranceOverridden: true,
+      }),
+    );
+    expect(screen.getByText("Insurance").nextSibling?.textContent).toMatch(/OVERRIDDEN/i);
+  });
+
+  it.each([
+    ["cleared"],
+    ["pending"],
+    ["blocked"],
+    ["unknown"],
+  ] as const)(
+    "always shows the per-procedure-line sterilization explainer, regardless of chip status (%s) — item #3",
+    (sterilization) => {
+      render(
+        createElement(EncounterGateSummary, {
+          gates: { ...baseGates, sterilization },
+        }),
+      );
+
+      const explainer = screen.getByText(
+        /Sterilization clears per procedure line/i,
+      );
+      expect(explainer).toBeTruthy();
+      // Must not read as a Gates-stage action/blocker — it points at
+      // Procedure Execution instead.
+      expect(explainer.textContent).toMatch(/Procedure Execution/i);
+      expect(explainer.textContent).not.toMatch(/blocker|blocked here|required here/i);
+    },
+  );
+});

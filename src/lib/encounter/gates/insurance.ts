@@ -86,6 +86,21 @@ export function evaluateInsuranceGate(
   return { cleared: true, verification, stale: false };
 }
 
+/**
+ * Billing-drawer label for the insurance chip. Same staleness definition as
+ * resolveInsuranceUiDisplay/evaluateInsuranceGate (both go through
+ * isVerificationStale) — kept as one shared source so the drawer's label
+ * text cannot drift from the Gate Summary / Running Total chip status.
+ */
+export function resolveInsuranceDrawerLabel(
+  verification: Pick<InsuranceVerification, "verifiedAt" | "staleAfterMinutes"> | null,
+  now: Date = new Date(),
+): string {
+  if (!verification?.verifiedAt) return "Insurance";
+  if (isVerificationStale(verification, now)) return "Insurance (stale)";
+  return "Insurance";
+}
+
 /** Chip vocabulary shared by Gate Summary and Running Total. */
 export type InsuranceUiChipStatus =
   | "cleared"
