@@ -183,7 +183,7 @@ export default function BookAppointmentClient({
                   ? "bg-green-600 text-white"
                   : i + 1 === step
                     ? "bg-primary text-white"
-                    : "bg-gray-200 text-gray-500"
+                    : "bg-muted text-muted-foreground"
               }`}
             >
               {i + 1 < step ? "✓" : i + 1}
@@ -200,7 +200,7 @@ export default function BookAppointmentClient({
             {i < steps.length - 1 && (
               <div
                 className={`flex-1 h-px w-4 ${
-                  i + 1 < step ? "bg-green-400" : "bg-gray-200"
+                  i + 1 < step ? "bg-green-400" : "bg-border"
                 }`}
               />
             )}
@@ -249,7 +249,7 @@ export default function BookAppointmentClient({
             className={`w-full text-left p-4 rounded-xl border-2 transition-colors ${
               generalConsultation
                 ? "border-primary bg-primary/10"
-                : "border-dashed hover:bg-gray-50"
+                : "border-dashed hover:bg-muted"
             }`}
           >
             <p className="font-medium text-sm">
@@ -273,7 +273,7 @@ export default function BookAppointmentClient({
                 className={`text-left p-3 rounded-xl border transition-colors ${
                   procedure?.id === proc.id
                     ? "border-primary bg-primary/10"
-                    : "hover:bg-gray-50"
+                    : "hover:bg-muted"
                 }`}
               >
                 <p className="font-medium text-sm">{proc.name}</p>
@@ -320,7 +320,7 @@ export default function BookAppointmentClient({
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="flex-1 py-3 border rounded-lg text-sm hover:bg-gray-50"
+              className="flex-1 py-3 border rounded-lg text-sm hover:bg-muted"
             >
               ← Back
             </button>
@@ -381,7 +381,7 @@ export default function BookAppointmentClient({
           {selectedDate && soloSingleDoctor && (
             <div>
               <label className="text-sm font-medium">Provider</label>
-              <div className="mt-2 flex items-center gap-3 p-4 rounded-xl border bg-gray-50">
+              <div className="mt-2 flex items-center gap-3 p-4 rounded-xl border bg-muted">
                 <div
                   className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold"
                   style={{ backgroundColor: soloSingleDoctor.calendarColor }}
@@ -433,8 +433,8 @@ export default function BookAppointmentClient({
                           : !doc.hasScheduleConfigured ||
                               !doc.isWorkingToday ||
                               doc.availableSlots === 0
-                            ? "opacity-50 cursor-not-allowed bg-gray-50"
-                            : "hover:bg-gray-50"
+                            ? "opacity-50 cursor-not-allowed bg-muted"
+                            : "hover:bg-muted"
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -496,7 +496,7 @@ export default function BookAppointmentClient({
             <button
               type="button"
               onClick={() => setStep(2)}
-              className="flex-1 py-3 border rounded-lg text-sm hover:bg-gray-50"
+              className="flex-1 py-3 border rounded-lg text-sm hover:bg-muted"
             >
               ← Back
             </button>
@@ -537,8 +537,8 @@ export default function BookAppointmentClient({
                     selectedTime === slot.time
                       ? "bg-primary text-white"
                       : slot.available
-                        ? "bg-gray-100 hover:bg-primary/10 hover:text-primary"
-                        : "bg-gray-50 text-gray-300 cursor-not-allowed line-through"
+                        ? "bg-muted hover:bg-primary/10 hover:text-primary"
+                        : "bg-muted text-muted-foreground/50 cursor-not-allowed line-through"
                   }`}
                 >
                   {slot.time}
@@ -551,7 +551,7 @@ export default function BookAppointmentClient({
             <button
               type="button"
               onClick={() => setStep(3)}
-              className="flex-1 py-3 border rounded-lg text-sm hover:bg-gray-50"
+              className="flex-1 py-3 border rounded-lg text-sm hover:bg-muted"
             >
               ← Back
             </button>
@@ -571,7 +571,7 @@ export default function BookAppointmentClient({
         <div className="bg-card border rounded-xl p-5 space-y-4">
           <h2 className="font-semibold">Confirm Appointment</h2>
 
-          <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+          <div className="bg-muted rounded-xl p-4 space-y-3">
             {[
               {
                 label: "Patient",
@@ -655,7 +655,7 @@ export default function BookAppointmentClient({
             <button
               type="button"
               onClick={() => setStep(4)}
-              className="flex-1 py-3 border rounded-lg text-sm hover:bg-gray-50"
+              className="flex-1 py-3 border rounded-lg text-sm hover:bg-muted"
             >
               ← Back
             </button>
