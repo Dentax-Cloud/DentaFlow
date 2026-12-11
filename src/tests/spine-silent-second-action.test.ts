@@ -77,7 +77,14 @@ describe("spine silent second-action (shared run helper)", () => {
       completedIndices.push(at);
     }
     expect(completedIndices).toHaveLength(2);
-    const aroundIndex = (at: number) => clientSource.slice(Math.max(0, at - 400), at + 80);
+    // 400 chars is too narrow here: the direct-completion button's onClick first
+    // checks isAnaesthesiaOrSedationCategory (with an early return into the
+    // co-sign dialog) before reaching transitionSpineProcedureLine, which puts
+    // the real distance from this button's own `disabled={!write}` to its
+    // `toStatus: "completed"` call at ~710 chars (verified against the current
+    // source). Widened with headroom for minor future reformatting rather than
+    // narrowed — this still fails if the gate is ever actually removed.
+    const aroundIndex = (at: number) => clientSource.slice(Math.max(0, at - 800), at + 80);
 
     // Direct (non-anaesthesia) completion: same disabled={!write}-gated Complete button.
     expect(aroundIndex(completedIndices[0])).toContain("disabled={!write}");
