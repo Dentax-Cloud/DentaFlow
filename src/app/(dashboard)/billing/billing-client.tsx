@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, Plus, Receipt } from "lucide-react";
+import { FileText, Loader2, Plus, Receipt } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -391,6 +391,12 @@ export function BillingClient({
                   <span className="font-semibold">{money(Number(inv.total))}</span>
                   <Badge variant="outline">{invoicePayerTypeLabel(inv.payerType)}</Badge>
                   <Badge variant={statusColors[inv.status] ?? "secondary"}>{inv.status}</Badge>
+                  <Button type="button" size="sm" variant="outline" asChild>
+                    <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noopener noreferrer">
+                      <FileText className="mr-1 h-3.5 w-3.5" />
+                      View invoice
+                    </a>
+                  </Button>
                   {canWrite && inv.status === "DRAFT" && (
                     <Button type="button" size="sm" variant="outline" onClick={() => handleMarkSent(inv.id)}>
                       Mark sent
