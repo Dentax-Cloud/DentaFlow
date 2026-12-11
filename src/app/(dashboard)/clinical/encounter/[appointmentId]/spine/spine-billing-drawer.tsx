@@ -135,7 +135,7 @@ export function SpineBillingDrawer({
                           ? " · invoiced"
                           : line.billable
                             ? ""
-                            : " · not billable"}
+                            : ` · ${line.notBillableReason ?? "not billable"}`}
                       </div>
                     </div>
                     <div className="shrink-0 text-right tabular-nums text-foreground">

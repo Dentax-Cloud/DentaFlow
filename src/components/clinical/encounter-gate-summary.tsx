@@ -29,6 +29,9 @@ export function EncounterGateSummary({
         <GateStatusChip label="Insurance" status={insuranceStatus} />
         <GateStatusChip label="Sterilization" status={gates.sterilization} />
       </div>
+      <p className="text-xs text-muted-foreground">
+        Sterilization clears per procedure line — log it from Procedure Execution below, not here.
+      </p>
       {footer}
     </section>
   );

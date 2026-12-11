@@ -31,6 +31,8 @@ export type SpineBillingPreview = {
     billable: boolean;
     /** Line already linked to an invoice (excluded from further billing). */
     alreadyInvoiced: boolean;
+    /** Human-readable reason when billable is false (null when billable or already invoiced). */
+    notBillableReason: string | null;
   }>;
   /** Sum of all line unit prices (display). */
   proceduresSubtotal: number;
@@ -62,6 +64,31 @@ function lineMaterialsCost(
     .reduce((sum, u) => sum + u.quantity * u.unitCost, 0);
 }
 
+/**
+ * Human-readable reason a line is excluded from the billable subtotal, for
+ * display in the billing drawer (e.g. "planned", "in progress", "declined").
+ * Returns null when the line is billable or already invoiced (those render
+ * their own, separate labels in the drawer).
+ */
+function spineLineNotBillableReason(
+  line: Pick<SpineBillingLineInput, "status" | "billedInvoiceId">,
+  billable: boolean,
+): string | null {
+  if (billable || line.billedInvoiceId) return null;
+  switch (line.status) {
+    case "planned":
+      return "planned";
+    case "in_progress":
+      return "in progress";
+    case "declined":
+      return "declined";
+    case "interrupted":
+      return "interrupted \u00b7 partial billing not enabled for this encounter";
+    default:
+      return "not billable";
+  }
+}
+
 export function buildSpineBillingPreview(params: {
   lines: SpineBillingLineInput[];
   interruptOutcome?: string | null;
@@ -84,6 +111,7 @@ export function buildSpineBillingPreview(params: {
       materialsCost,
       billable,
       alreadyInvoiced: Boolean(line.billedInvoiceId),
+      notBillableReason: spineLineNotBillableReason(line, billable),
     };
   });
 
