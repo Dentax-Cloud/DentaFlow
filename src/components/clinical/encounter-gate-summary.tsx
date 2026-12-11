@@ -30,7 +30,8 @@ export function EncounterGateSummary({
         <GateStatusChip label="Sterilization" status={gates.sterilization} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Sterilization clears per procedure line — log it from Procedure Execution below, not here.
+        Sterilization clears per procedure line — use the Sterilize button under
+        Procedures below, not here.
       </p>
       {footer}
     </section>

@@ -44,6 +44,88 @@ const transitionsSource = readFileSync(
   "utf8",
 );
 
+/**
+ * Finds the `>` (or the `>` of a self-closing `/>`) that actually closes the
+ * JSX opening tag starting at `tagStart`, by scanning forward while tracking
+ * brace depth and string literals. A naive "first `>` after the tag name"
+ * breaks on any attribute whose expression contains a bare `>`, which JSX
+ * attribute callbacks do routinely — e.g. `onConfirm={(email, password) =>
+ * ...}` has a `>` from the arrow operator well before the tag's real close.
+ * Tracking `{`/`}` depth (ignoring characters inside string/template
+ * literals) skips over those and finds the one `>` that is outside any
+ * attribute expression.
+ */
+function findTagOpenEnd(source: string, tagStart: number): number {
+  let i = tagStart;
+  let braceDepth = 0;
+  let inString: string | null = null;
+  while (i < source.length) {
+    const ch = source[i];
+    if (inString) {
+      if (ch === "\\") {
+        i += 2;
+        continue;
+      }
+      if (ch === inString) inString = null;
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      inString = ch;
+      i++;
+      continue;
+    }
+    if (ch === "{") {
+      braceDepth++;
+      i++;
+      continue;
+    }
+    if (ch === "}") {
+      braceDepth--;
+      i++;
+      continue;
+    }
+    if (braceDepth === 0 && ch === ">") {
+      return i;
+    }
+    i++;
+  }
+  return -1;
+}
+
+/**
+ * Returns the source text of the JSX element (opening tag through its
+ * matching closing tag, or the whole tag if self-closing) that contains
+ * `index`, by searching backward from `index` for the nearest `<tagName`.
+ *
+ * This scopes an assertion to "is X inside THIS specific button/component",
+ * rather than "is X within N characters of this position". A fixed-width
+ * text window can be fooled by, or can miss, an attribute that actually
+ * belongs to a neighboring element — see the regression tests below.
+ */
+function enclosingJsxElement(
+  source: string,
+  tagName: string,
+  index: number,
+): string | null {
+  const tagStart = source.lastIndexOf(`<${tagName}`, index);
+  if (tagStart === -1) return null;
+  const tagOpenEnd = findTagOpenEnd(source, tagStart);
+  if (tagOpenEnd === -1) return null;
+  const isSelfClosing = source[tagOpenEnd - 1] === "/";
+  let end: number;
+  if (isSelfClosing) {
+    end = tagOpenEnd + 1;
+  } else {
+    const closeTag = `</${tagName}>`;
+    const closeIdx = source.indexOf(closeTag, tagOpenEnd);
+    if (closeIdx === -1) return null;
+    end = closeIdx + closeTag.length;
+  }
+  if (end <= index) return null; // index wasn't actually inside this element
+  return source.slice(tagStart, end);
+}
+
 describe("spine silent second-action (shared run helper)", () => {
   it("routes the four live-failing buttons through one write flag and one run() helper", () => {
     expect(clientSource).toContain("const write = canWrite && !closed && !pending");
@@ -77,26 +159,33 @@ describe("spine silent second-action (shared run helper)", () => {
       completedIndices.push(at);
     }
     expect(completedIndices).toHaveLength(2);
-    // 400 chars is too narrow here: the direct-completion button's onClick first
-    // checks isAnaesthesiaOrSedationCategory (with an early return into the
-    // co-sign dialog) before reaching transitionSpineProcedureLine, which puts
-    // the real distance from this button's own `disabled={!write}` to its
-    // `toStatus: "completed"` call at ~710 chars (verified against the current
-    // source). Widened with headroom for minor future reformatting rather than
-    // narrowed — this still fails if the gate is ever actually removed.
-    const aroundIndex = (at: number) => clientSource.slice(Math.max(0, at - 800), at + 80);
 
-    // Direct (non-anaesthesia) completion: same disabled={!write}-gated Complete button.
-    expect(aroundIndex(completedIndices[0])).toContain("disabled={!write}");
-    expect(aroundIndex(completedIndices[0])).toContain("transitionSpineProcedureLine");
+    // Rather than a fixed-character "nearby text" window (which was too
+    // narrow here even at the merge base — the direct-completion button's
+    // onClick checks isAnaesthesiaOrSedationCategory, with an early return
+    // into the co-sign dialog, before reaching transitionSpineProcedureLine
+    // — and which can equally be fooled by, or miss, an unrelated
+    // neighboring element's attributes), scope each assertion to the actual
+    // enclosing JSX element that contains the call. See enclosingJsxElement
+    // above and the regression tests below.
 
-    // Anaesthesia/sedation completion: the Complete button (same disabled={!write} gate,
-    // see above) routes to the co-sign dialog instead of calling transitionSpineProcedureLine
-    // directly; only confirming the dialog (with cosign credentials) fires it.
+    // Direct (non-anaesthesia) completion lives inside a <button>; its own
+    // disabled={!write} guard must be on THAT button, not merely nearby text.
+    const directCompleteButton = enclosingJsxElement(clientSource, "button", completedIndices[0]);
+    expect(directCompleteButton).not.toBeNull();
+    expect(directCompleteButton).toContain("disabled={!write}");
+    expect(directCompleteButton).toContain("transitionSpineProcedureLine");
+
+    // Anaesthesia/sedation completion: the Complete button (same disabled={!write}
+    // gate, confirmed above) routes to the co-sign dialog instead of calling
+    // transitionSpineProcedureLine directly; only confirming the dialog (with
+    // cosign credentials) fires it. AnaesthesiaCosignDialog is self-closing.
     expect(clientSource).toContain("isAnaesthesiaOrSedationCategory");
     expect(clientSource).toContain("setCosignLine({ id: line.id, label });");
-    expect(aroundIndex(completedIndices[1])).toContain("transitionSpineProcedureLine");
-    expect(aroundIndex(completedIndices[1])).toContain("cosignEmail");
+    const cosignDialog = enclosingJsxElement(clientSource, "AnaesthesiaCosignDialog", completedIndices[1]);
+    expect(cosignDialog).not.toBeNull();
+    expect(cosignDialog).toContain("transitionSpineProcedureLine");
+    expect(cosignDialog).toContain("cosignEmail");
     expect(around("advanceSpinePastGates(")).toContain("write={write}");
     expect(around("advanceSpinePastGates(")).toContain("run(async () =>");
   });
@@ -106,6 +195,75 @@ describe("spine silent second-action (shared run helper)", () => {
     expect(clientSource).toContain("addLineBlockedAsDuplicate");
     expect(clientSource).toContain("findActiveDuplicateAddLine");
     expect(clientSource).toContain("draft.catalogId === addLineCooldownCatalogId");
+  });
+});
+
+describe("enclosingJsxElement — same-element scoping (regression)", () => {
+  it("does not credit the target button with a guard that actually belongs to a neighboring button", () => {
+    // Synthetic/fabricated markup, not the real file: the "Complete" button
+    // below has LOST its disabled={!write} guard, but a neighboring
+    // "Decline" button nearby in the raw text still has one. The old
+    // fixed-character "nearby text" window could find `disabled={!write}`
+    // within N chars of the Complete button's own code and wrongly pass;
+    // the element-scoped helper must not be fooled by this.
+    const snippet = `
+      <button type="button" onClick={() => run(() => transitionSpineProcedureLine({ lineId: line.id, toStatus: "completed" }))}>
+        Complete
+      </button>
+      <button type="button" disabled={!write} onClick={() => run(() => declineLine(line.id))}>
+        Decline
+      </button>
+    `;
+
+    // Sanity check: the raw string DOES contain the guard somewhere — this
+    // is exactly what could fool a fixed-width proximity check.
+    expect(snippet).toContain("disabled={!write}");
+
+    const completeAt = snippet.indexOf('toStatus: "completed"');
+    expect(completeAt).toBeGreaterThan(-1);
+
+    const completeButton = enclosingJsxElement(snippet, "button", completeAt);
+    expect(completeButton).not.toBeNull();
+    // Correctly reports the guard as MISSING from this specific button, even
+    // though "disabled={!write}" exists elsewhere in the snippet.
+    expect(completeButton).not.toContain("disabled={!write}");
+    expect(completeButton).toContain("transitionSpineProcedureLine");
+  });
+
+  it("still finds the guard when it genuinely belongs to the target button", () => {
+    const snippet = `
+      <button type="button" disabled={!write} onClick={() => run(() => transitionSpineProcedureLine({ lineId: line.id, toStatus: "completed" }))}>
+        Complete
+      </button>
+      <button type="button" onClick={() => run(() => declineLine(line.id))}>
+        Decline
+      </button>
+    `;
+    const completeAt = snippet.indexOf('toStatus: "completed"');
+    const completeButton = enclosingJsxElement(snippet, "button", completeAt);
+    expect(completeButton).toContain("disabled={!write}");
+  });
+
+  it("scopes to a self-closing component tag, not just <button>", () => {
+    const snippet = `
+      <button type="button" onClick={() => setCosignLine({ id: line.id, label })}>
+        Complete
+      </button>
+      <AnaesthesiaCosignDialog
+        open={Boolean(cosignLine)}
+        onConfirm={(email, password) =>
+          run(() =>
+            transitionSpineProcedureLine({ lineId: cosignLine.id, toStatus: "completed", cosignEmail: email, cosignPassword: password }),
+          )
+        }
+      />
+    `;
+    const at = snippet.indexOf('toStatus: "completed"');
+    const dialog = enclosingJsxElement(snippet, "AnaesthesiaCosignDialog", at);
+    expect(dialog).not.toBeNull();
+    expect(dialog).toContain("cosignEmail");
+    // Must not spill into the preceding, unrelated <button>.
+    expect(dialog).not.toContain("setCosignLine");
   });
 });
 

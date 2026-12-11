@@ -61,9 +61,12 @@ describe("EncounterGateSummary", () => {
         /Sterilization clears per procedure line/i,
       );
       expect(explainer).toBeTruthy();
-      // Must not read as a Gates-stage action/blocker — it points at
-      // Procedure Execution instead.
-      expect(explainer.textContent).toMatch(/Procedure Execution/i);
+      // Must not read as a Gates-stage action/blocker — it points at the
+      // real, currently visible stage label ("Procedures", per
+      // spine-stage-nav.tsx STAGE_LABELS) and names the actual control
+      // (the "Sterilize" button), not an invented/old section name.
+      expect(explainer.textContent).toMatch(/Procedures/i);
+      expect(explainer.textContent).toMatch(/Sterilize/i);
       expect(explainer.textContent).not.toMatch(/blocker|blocked here|required here/i);
     },
   );
