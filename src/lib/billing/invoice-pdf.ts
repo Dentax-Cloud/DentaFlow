@@ -8,6 +8,18 @@ type PaymentReceiptContext = {
   paymentId: string;
 };
 
+function buildPatientAddressLines(patient: {
+  address: string | null;
+  city: string | null;
+  state: string | null;
+}): string[] {
+  const lines: string[] = [];
+  if (patient.address) lines.push(patient.address);
+  const cityState = [patient.city, patient.state].filter(Boolean).join(", ");
+  if (cityState) lines.push(cityState);
+  return lines;
+}
+
 async function loadInvoicePdfInput(
   tenantId: string,
   invoiceId: string,
@@ -17,7 +29,14 @@ async function loadInvoicePdfInput(
     where: { id: invoiceId, tenantId, deletedAt: null },
     include: {
       patient: {
-        select: { firstName: true, lastName: true },
+        select: {
+          firstName: true,
+          lastName: true,
+          phone: true,
+          address: true,
+          city: true,
+          state: true,
+        },
       },
       items: true,
       payments: { orderBy: { paidAt: "asc" } },
@@ -27,6 +46,7 @@ async function loadInvoicePdfInput(
           address: true,
           phone: true,
           email: true,
+          logoUrl: true,
           taxNumber: true,
           gstin: true,
           countryCode: true,
@@ -53,11 +73,15 @@ async function loadInvoicePdfInput(
     clinicAddress: invoice.tenant.address,
     clinicPhone: invoice.tenant.phone,
     clinicEmail: invoice.tenant.email,
+    clinicLogoUrl: invoice.tenant.logoUrl,
     taxNumber: invoice.taxNumber ?? invoice.tenant.gstin ?? invoice.tenant.taxNumber,
     invoiceNumber: invoice.invoiceNumber,
     invoiceRef: invoice.invoiceRef,
     invoiceDate: invoice.createdAt,
+    dueDate: invoice.dueDate,
     patientName: `${invoice.patient.firstName} ${invoice.patient.lastName}`.trim(),
+    patientPhone: invoice.patient.phone,
+    patientAddressLines: buildPatientAddressLines(invoice.patient),
     items: invoice.items.map((item) => ({
       description: item.description,
       quantity: item.quantity,
@@ -72,6 +96,8 @@ async function loadInvoicePdfInput(
       igstAmount: Number(item.igstAmount),
     })),
     subtotal: Number(invoice.subtotal),
+    discount: Number(invoice.discountAmount ?? 0),
+    discountReason: invoice.discountReason,
     tax: Number(invoice.tax),
     taxName: invoice.taxName,
     total,
@@ -91,6 +117,7 @@ async function loadInvoicePdfInput(
     status: invoice.status,
     amountPaid,
     balanceDue,
+    notes: invoice.notes,
     receiptPaymentAmount: receiptPayment ? Number(receiptPayment.amount) : undefined,
     receiptPaymentMethod: receiptPayment?.method,
     receiptPaymentDate: receiptPayment?.paidAt,
