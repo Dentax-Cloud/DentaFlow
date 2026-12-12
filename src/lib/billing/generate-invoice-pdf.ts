@@ -377,7 +377,7 @@ class InvoiceRenderer {
 
   private drawMetaRow(headerBottom: number): number {
     const input = this.input;
-    let y = headerBottom - 20;
+    const y = headerBottom - 20;
 
     const leftX = MARGIN_X;
     this.text("BILL TO", leftX, y, { size: 8, bold: true, color: COLOR.mutedLight });
