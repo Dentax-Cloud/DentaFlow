@@ -27,7 +27,10 @@ export function formatCollapsedGateSummary(
   gates: GateSummary,
   opts?: { insuranceOverridden?: boolean },
 ): string {
-  const insurance = opts?.insuranceOverridden ? "overridden" : gates.insurance;
+  const insurance =
+    gates.insurance === "cleared" && opts?.insuranceOverridden
+      ? "overridden"
+      : gates.insurance;
   return [
     `${GATE_FULL_LABELS.risk} ${gates.risk}`,
     `${GATE_FULL_LABELS.consent} ${gates.consent}`,

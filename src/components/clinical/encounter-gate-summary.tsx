@@ -14,9 +14,10 @@ export function EncounterGateSummary({
   className?: string;
   insuranceOverridden?: boolean;
 }) {
-  const insuranceStatus: GateChipStatus = insuranceOverridden
-    ? "overridden"
-    : gates.insurance;
+  const insuranceStatus: GateChipStatus =
+    gates.insurance === "cleared" && insuranceOverridden
+      ? "overridden"
+      : gates.insurance;
 
   return (
     <section className={className ?? "space-y-3"}>

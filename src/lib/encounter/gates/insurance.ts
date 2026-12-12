@@ -124,17 +124,13 @@ export function resolveInsuranceUiDisplay(params: {
   preAuthOverridden?: boolean;
   now?: Date;
 }): InsuranceUiDisplay {
-  if (params.preAuthOverridden) {
-    return { chipStatus: "overridden" };
-  }
-
   const result = evaluateInsuranceGate(params.verification, {
     preAuthOverridden: params.preAuthOverridden,
     now: params.now,
   });
 
   if (result.cleared) {
-    return { chipStatus: "cleared" };
+    return { chipStatus: params.preAuthOverridden ? "overridden" : "cleared" };
   }
 
   return {

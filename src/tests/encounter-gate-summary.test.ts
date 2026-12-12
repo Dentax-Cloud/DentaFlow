@@ -33,14 +33,26 @@ describe("EncounterGateSummary", () => {
     expect(screen.getByText("Sterilization").nextSibling?.textContent).toMatch(/UNKNOWN/i);
   });
 
-  it("respects insuranceOverridden independent of the raw gates.insurance value", () => {
+  it("shows overridden when the underlying insurance gate is actually cleared and an override was applied", () => {
+    render(
+      createElement(EncounterGateSummary, {
+        gates: { ...baseGates, insurance: "cleared" },
+        insuranceOverridden: true,
+      }),
+    );
+    expect(screen.getByText("Insurance").nextSibling?.textContent).toMatch(/OVERRIDDEN/i);
+  });
+
+  it("still shows blocked when override is set but the underlying gate is not actually cleared (regression)", () => {
     render(
       createElement(EncounterGateSummary, {
         gates: { ...baseGates, insurance: "blocked" },
         insuranceOverridden: true,
       }),
     );
-    expect(screen.getByText("Insurance").nextSibling?.textContent).toMatch(/OVERRIDDEN/i);
+    const text = screen.getByText("Insurance").nextSibling?.textContent;
+    expect(text).toMatch(/BLOCKED/i);
+    expect(text).not.toMatch(/OVERRIDDEN/i);
   });
 
   it.each([

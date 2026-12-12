@@ -226,6 +226,27 @@ describe("Gate Summary vs Running Total vs Billing Drawer insurance chip", () =>
     });
     expect(runningTotal.chipStatus).toBe("overridden");
   });
+
+  it("does not show overridden when override is set but the gate is blocked for a reason the override does not waive (regression)", () => {
+    const now = new Date("2026-01-01T12:00:00Z");
+    const ineligible = insurance({ eligibilityStatus: "ineligible" });
+    const ineligibleResult = resolveInsuranceUiDisplay({
+      verification: ineligible,
+      preAuthOverridden: true,
+      now,
+    });
+    expect(ineligibleResult.chipStatus).toBe("blocked");
+
+    const staleNow = new Date("2026-01-03T12:00:00Z");
+    const stale = insurance({ verifiedAt: new Date("2026-01-01T00:00:00Z") });
+    const staleResult = resolveInsuranceUiDisplay({
+      verification: stale,
+      preAuthOverridden: true,
+      now: staleNow,
+    });
+    expect(staleResult.chipStatus).toBe("blocked");
+    expect(staleResult.reasonTag).toBe("stale");
+  });
 });
 
 describe("canOverridePreAuth", () => {

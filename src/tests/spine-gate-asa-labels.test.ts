@@ -175,10 +175,18 @@ describe("collapsed gate labels", () => {
     expect(collapsed).not.toMatch(/\bS pending\b/);
   });
 
-  it("mirrors overridden insurance from the expanded Gate summary", () => {
+  it("mirrors overridden insurance from the expanded Gate summary when the gate is actually cleared", () => {
     expect(
-      formatCollapsedGateSummary(INSURANCE_BLOCKED, { insuranceOverridden: true }),
+      formatCollapsedGateSummary(ALL_CLEAR, { insuranceOverridden: true }),
     ).toContain("Insurance overridden");
+  });
+
+  it("still reports insurance as blocked when override is set but the gate is not actually cleared (regression)", () => {
+    const collapsed = formatCollapsedGateSummary(INSURANCE_BLOCKED, {
+      insuranceOverridden: true,
+    });
+    expect(collapsed).toContain("Insurance blocked");
+    expect(collapsed).not.toContain("Insurance overridden");
   });
 });
 
