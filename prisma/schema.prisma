@@ -50,6 +50,7 @@ model Tenant {
   clinicalTemplates    ClinicalTemplate[]
   communicationLogs    CommunicationLog[]
   differentialDiagnosisSuggestions DifferentialDiagnosisSuggestion[]
+  sterilizationLogs    SterilizationLog[]
   doctors              Doctor[]
   feedbacks            Feedback[]
   patientInsurancePolicies  PatientInsurancePolicy[]
@@ -238,6 +239,7 @@ model StaffMember {
   examinedEncounters      Encounter[]              @relation("EncounterExaminer")
   preparedChairPrepDays   ChairPrepDay[]           @relation("ChairPrepPreparedBy")
   procedureLineCosigns    EncounterProcedureLine[] @relation("EncounterLineCosign")
+  sterilizationLogsRecorded SterilizationLog[]     @relation("SterilizationLogLoggedBy")
   procedureLineCosignActors EncounterProcedureLine[] @relation("EncounterLineCosignActor")
 
   @@index([tenantId])
@@ -2112,7 +2114,7 @@ model Settings {
   enableOnlinePayments Boolean       @default(true)
   smsProvider          String?
   whatsappProvider     String?
-  /// Module 6: { insuranceStaleAfterHours, painScoreThreshold }
+  /// Module 6: { insuranceStaleAfterHours, painScoreThreshold, sterilizationLogRetentionDays }
   encounterSpineSettings Json?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
@@ -2654,13 +2656,50 @@ model EncounterProcedureLine {
   cosignStaff      StaffMember?             @relation("EncounterLineCosign", fields: [cosignStaffId], references: [id], onDelete: SetNull)
   cosignActorStaff StaffMember?             @relation("EncounterLineCosignActor", fields: [cosignActorStaffId], references: [id], onDelete: SetNull)
 
-  materialUsages MaterialUsage[]
-  consentRecords ConsentRecord[]
-  labCases       LabCase[]
+  materialUsages     MaterialUsage[]
+  consentRecords     ConsentRecord[]
+  labCases           LabCase[]
+  sterilizationLogs  SterilizationLog[]
 
   @@index([tenantId, encounterId])
   @@index([tenantId, status])
   @@index([procedureBundleId])
+}
+
+/// Item #63 rebuild: structured sterilization-cycle record per procedure line,
+/// replacing the old bare EncounterProcedureLine.sterilizationLoggedAt timestamp
+/// (kept as a denormalized display convenience, no longer load-bearing for the gate).
+/// Append-only / immutable — a failed cycle is followed by a NEW corrective log,
+/// never an edit of the failed one, so the full history survives for audit/recall.
+model SterilizationLog {
+  id                       String   @id @default(cuid())
+  tenantId                 String
+  procedureLineId          String
+  sterilizerId             String?
+  cycleNumber              String?
+  instrumentSetDescription String?
+  /// pass | fail | not_recorded
+  mechanicalResult         String   @default("not_recorded")
+  /// pass | fail | not_used
+  chemicalIndicatorResult  String   @default("not_used")
+  /// pass | fail | pending | not_run — CDC: at least weekly and for every load containing an implantable device
+  biologicalIndicatorResult String  @default("not_run")
+  implantInvolved          Boolean  @default(false)
+  /// Computed at write time by computeSterilizationOutcome() — never recomputed later
+  passed                   Boolean
+  failureNote              String?
+  correctiveAction         String?
+  loggedByStaffId          String?
+  loggedAt                 DateTime @default(now())
+  createdAt                DateTime @default(now())
+
+  tenant        Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  procedureLine EncounterProcedureLine @relation(fields: [procedureLineId], references: [id], onDelete: Cascade)
+  loggedByStaff StaffMember?           @relation("SterilizationLogLoggedBy", fields: [loggedByStaffId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([tenantId, procedureLineId])
+  @@index([tenantId, passed])
 }
 
 /// Module 6 spine grouping construct (Prompt “ProcedureBundle” — not the catalog model).

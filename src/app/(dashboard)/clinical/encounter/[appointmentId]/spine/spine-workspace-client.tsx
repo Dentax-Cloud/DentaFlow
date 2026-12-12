@@ -50,6 +50,10 @@ import { FindingListEditor } from "@/components/clinical/finding-list-editor";
 import { NURSE_PRESENCE_STAGES } from "@/lib/encounter/types";
 import { isAnaesthesiaOrSedationCategory } from "@/lib/encounter/anaesthesia";
 import { AnaesthesiaCosignDialog } from "./anaesthesia-cosign-dialog";
+import {
+  SterilizationLogDialog,
+  type SterilizationLogFormValues,
+} from "./sterilization-log-dialog";
 import { findPrescriptionAllergyConflicts } from "@/lib/encounter/close-out";
 import { PreClinicalChecks } from "@/components/clinical/pre-clinical-checks";
 import { ImageGallery } from "@/components/clinical/image-gallery";
@@ -198,6 +202,10 @@ export function SpineWorkspaceClient({
   const [clinicalFindings, setClinicalFindings] = useState(initial.clinicalFindings);
   const [visitShareUrl, setVisitShareUrl] = useState<string | null>(null);
   const [cosignLine, setCosignLine] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
+  const [sterilizeLine, setSterilizeLine] = useState<{
     id: string;
     label: string;
   } | null>(null);
@@ -1489,16 +1497,24 @@ export function SpineWorkspaceClient({
                   ) : null}
                   <p className="text-xs text-muted-foreground">
                     {statusLabel(line.status)}
-                    {line.sterilizationLoggedAt
+                    {line.sterilizationStatus === "cleared"
                       ? ` · sterilized ${formatTime(line.sterilizationLoggedAt, hasMounted)}`
-                      : " · sterilization pending"}
+                      : line.sterilizationStatus === "blocked"
+                        ? " · sterilization FAILED — quarantined"
+                        : " · sterilization pending"}
                     {line.unitPrice != null ? ` · ${line.unitPrice}` : ""}
                     {line.cosignAt ? " · co-signed" : ""}
                   </p>
+                  {line.sterilizationStatus === "blocked" && line.latestSterilizationLog ? (
+                    <p className="mt-0.5 rounded-md bg-rose-50 px-2 py-1 text-xs text-rose-900 ring-1 ring-rose-200">
+                      {line.latestSterilizationLog.failureNote ??
+                        "Latest sterilization cycle failed inspection."}
+                    </p>
+                  ) : null}
                 </div>
-                {canWrite && !closed ? (
+                {(canWrite || canAssist) && !closed ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {line.status === "planned" ? (
+                    {canWrite && line.status === "planned" ? (
                       <>
                         <button
                           type="button"
@@ -1534,7 +1550,7 @@ export function SpineWorkspaceClient({
                         </button>
                       </>
                     ) : null}
-                    {line.status === "in_progress" ? (
+                    {canWrite && line.status === "in_progress" ? (
                       <>
                         <button
                           type="button"
@@ -1577,20 +1593,24 @@ export function SpineWorkspaceClient({
                         </button>
                       </>
                     ) : null}
-                    {!line.sterilizationLoggedAt &&
+                    {line.sterilizationStatus !== "cleared" &&
                     (line.status === "planned" || line.status === "in_progress") ? (
                       <button
                         type="button"
-                        className={btnSecondary}
-                        disabled={!write}
+                        className={
+                          line.sterilizationStatus === "blocked" ? btnDanger : btnSecondary
+                        }
+                        disabled={!(canWrite ? write : assistWrite)}
                         onClick={() =>
-                          run(
-                            () => logSpineSterilization({ lineId: line.id }),
-                            "Sterilization logged",
-                          )
+                          setSterilizeLine({
+                            id: line.id,
+                            label: `${line.procedureCatalog.code} · ${line.procedureCatalog.name}`,
+                          })
                         }
                       >
-                        Sterilize
+                        {line.sterilizationStatus === "blocked"
+                          ? "Log retest"
+                          : "Sterilize"}
                       </button>
                     ) : null}
                   </div>
@@ -2105,6 +2125,32 @@ export function SpineWorkspaceClient({
               }),
             "Procedure completed with co-sign",
             () => setCosignLine(null),
+          );
+        }}
+      />
+      <SterilizationLogDialog
+        open={sterilizeLine != null}
+        procedureLabel={sterilizeLine?.label ?? "this procedure"}
+        pending={pending}
+        error={error}
+        onCancel={() => setSterilizeLine(null)}
+        onConfirm={(values: SterilizationLogFormValues) => {
+          if (!sterilizeLine) return;
+          run(
+            () =>
+              logSpineSterilization({
+                lineId: sterilizeLine.id,
+                sterilizerId: values.sterilizerId || undefined,
+                cycleNumber: values.cycleNumber || undefined,
+                instrumentSetDescription: values.instrumentSetDescription || undefined,
+                mechanicalResult: values.mechanicalResult,
+                chemicalIndicatorResult: values.chemicalIndicatorResult,
+                biologicalIndicatorResult: values.biologicalIndicatorResult,
+                implantInvolved: values.implantInvolved,
+                correctiveAction: values.correctiveAction || undefined,
+              }),
+            "Sterilization cycle logged",
+            () => setSterilizeLine(null),
           );
         }}
       />

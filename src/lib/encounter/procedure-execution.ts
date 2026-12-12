@@ -23,6 +23,11 @@ import {
   auditAnaesthesiaCosign,
   type CosignCredentials,
 } from "./anaesthesia-cosign";
+import type {
+  SterilizationIndicatorResult,
+  ChemicalIndicatorResult,
+  BiologicalIndicatorResult,
+} from "./sterilization-outcome";
 
 const LINE_TRANSITIONS: Record<
   EncounterProcedureLineStatus,
@@ -241,21 +246,83 @@ export async function transitionProcedureLineStatus(params: {
   });
 }
 
-export async function logSterilizationForLine(params: {
+/**
+ * Item #63 rebuild: creates a real, structured SterilizationLog row instead of
+ * stamping a bare timestamp. Append-only — a failed cycle is corrected by
+ * logging a NEW passing cycle, never by editing the failed row. The
+ * denormalized EncounterProcedureLine.sterilizationLoggedAt timestamp is kept
+ * in step purely for the "sterilized HH:MM" display convenience; the gate
+ * itself reads the latest SterilizationLog row, not this timestamp.
+ */
+export async function createSterilizationLogForLine(params: {
   tenantId: string;
   lineId: string;
+  sterilizerId?: string | null;
+  cycleNumber?: string | null;
+  instrumentSetDescription?: string | null;
+  mechanicalResult: SterilizationIndicatorResult;
+  chemicalIndicatorResult: ChemicalIndicatorResult;
+  biologicalIndicatorResult: BiologicalIndicatorResult;
+  implantInvolved: boolean;
+  correctiveAction?: string | null;
+  staffMemberId?: string | null;
   userId?: string;
 }) {
   const line = await db.encounterProcedureLine.findFirst({
     where: { id: params.lineId, tenantId: params.tenantId },
   });
   if (!line) throw new Error("Procedure line not found.");
-  return updateEncounterProcedureLineAudited(
-    line.id,
-    params.tenantId,
-    { sterilizationLoggedAt: new Date() },
-    { userId: params.userId },
-  );
+
+  const { computeSterilizationOutcome } = await import("./sterilization-outcome");
+  const outcome = computeSterilizationOutcome({
+    mechanicalResult: params.mechanicalResult,
+    chemicalIndicatorResult: params.chemicalIndicatorResult,
+    biologicalIndicatorResult: params.biologicalIndicatorResult,
+    implantInvolved: params.implantInvolved,
+  });
+
+  const now = new Date();
+  const [log] = await db.$transaction([
+    db.sterilizationLog.create({
+      data: {
+        tenant: { connect: { id: params.tenantId } },
+        procedureLine: { connect: { id: line.id } },
+        sterilizerId: params.sterilizerId || null,
+        cycleNumber: params.cycleNumber || null,
+        instrumentSetDescription: params.instrumentSetDescription || null,
+        mechanicalResult: params.mechanicalResult,
+        chemicalIndicatorResult: params.chemicalIndicatorResult,
+        biologicalIndicatorResult: params.biologicalIndicatorResult,
+        implantInvolved: params.implantInvolved,
+        passed: outcome.passed,
+        failureNote: outcome.reasons.length > 0 ? outcome.reasons.join(" ") : null,
+        correctiveAction: params.correctiveAction || null,
+        ...(params.staffMemberId
+          ? { loggedByStaff: { connect: { id: params.staffMemberId } } }
+          : {}),
+        loggedAt: now,
+      },
+    }),
+    db.encounterProcedureLine.update({
+      where: { id: line.id },
+      data: { sterilizationLoggedAt: now },
+    }),
+  ]);
+
+  await createAuditLog({
+    tenantId: params.tenantId,
+    userId: params.userId,
+    action: AuditAction.CREATE,
+    entity: "SterilizationLog",
+    entityId: log.id,
+    metadata: {
+      procedureLineId: line.id,
+      passed: outcome.passed,
+      implantInvolved: params.implantInvolved,
+    },
+  });
+
+  return log;
 }
 
 export async function logMaterialUsage(params: {

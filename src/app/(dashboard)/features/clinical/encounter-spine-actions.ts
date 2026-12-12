@@ -20,16 +20,22 @@ import {
   buildLiveGateSummary,
   applyPreAuthOverride,
 } from "@/lib/encounter/gate-enforcement";
+import { evaluateSterilizationGate } from "@/lib/encounter/gates/sterilization";
 import {
   addEncounterProcedureLine,
   createEncounterBundle,
   transitionProcedureLineStatus,
-  logSterilizationForLine,
+  createSterilizationLogForLine,
   logMaterialUsage,
   returnMaterialUsage,
   recordEncounterPainScore,
   type PainNextAction,
 } from "@/lib/encounter/procedure-execution";
+import type {
+  SterilizationIndicatorResult,
+  ChemicalIndicatorResult,
+  BiologicalIndicatorResult,
+} from "@/lib/encounter/sterilization-outcome";
 import {
   closeAndInvoiceEncounter,
   advanceToProcedureExecutionIfReady,
@@ -144,6 +150,16 @@ export type SpineProcedureLineSerialized = {
   providerId: string | null;
   unitPrice: number | null;
   sterilizationLoggedAt: string | null;
+  /** cleared | pending | blocked — see evaluateSterilizationGate (item #63 rebuild). */
+  sterilizationStatus: "cleared" | "pending" | "blocked";
+  /** Most recent SterilizationLog row for this line, if any (null when pending). */
+  latestSterilizationLog: {
+    id: string;
+    passed: boolean;
+    failureNote: string | null;
+    loggedAt: string;
+    loggedByName: string | null;
+  } | null;
   startedAt: string | null;
   completedAt: string | null;
   cosignAt: string | null;
@@ -355,6 +371,13 @@ function serializeProcedureLine(line: {
   unitPrice: unknown;
   billedInvoiceId?: string | null;
   sterilizationLoggedAt: Date | null;
+  sterilizationLogs: Array<{
+    id: string;
+    passed: boolean;
+    failureNote: string | null;
+    loggedAt: Date;
+    loggedByStaff?: { firstName: string | null; lastName: string | null } | null;
+  }>;
   startedAt: Date | null;
   completedAt: Date | null;
   cosignAt?: Date | null;
@@ -378,6 +401,11 @@ function serializeProcedureLine(line: {
   provider: { id: string; firstName: string | null; lastName: string | null } | null;
 }): SpineProcedureLineSerialized {
   const catalog = serializeDecimal(line.procedureCatalog as Record<string, unknown>);
+  const latestLogRow = line.sterilizationLogs[0] ?? null;
+  const sterilGate = evaluateSterilizationGate({
+    procedureLineId: line.id,
+    latestLog: latestLogRow ? { passed: latestLogRow.passed } : null,
+  });
   return {
     id: line.id,
     encounterId: line.encounterId,
@@ -392,6 +420,20 @@ function serializeProcedureLine(line: {
     unitPrice: line.unitPrice != null ? asNumber(serializeDecimal({ unitPrice: line.unitPrice }).unitPrice) : null,
     billedInvoiceId: line.billedInvoiceId ?? null,
     sterilizationLoggedAt: toIso(line.sterilizationLoggedAt),
+    sterilizationStatus: sterilGate.status,
+    latestSterilizationLog: latestLogRow
+      ? {
+          id: latestLogRow.id,
+          passed: latestLogRow.passed,
+          failureNote: latestLogRow.failureNote,
+          loggedAt: toIso(latestLogRow.loggedAt)!,
+          loggedByName: latestLogRow.loggedByStaff
+            ? [latestLogRow.loggedByStaff.firstName, latestLogRow.loggedByStaff.lastName]
+                .filter(Boolean)
+                .join(" ") || null
+            : null,
+        }
+      : null,
     startedAt: toIso(line.startedAt),
     completedAt: toIso(line.completedAt),
     cosignAt: toIso(line.cosignAt ?? null),
@@ -987,21 +1029,50 @@ export async function transitionSpineProcedureLine(input: {
   });
 }
 
-export async function logSpineSterilization(input: { lineId: string }) {
-  const ctx = await requireSpineWrite();
+/**
+ * Item #63 rebuild: sterilization logging is a dental-assistant/nurse
+ * function in real clinics, not a doctor-only one — gated by
+ * clinical_assist.write (same permission NURSE already has for chairside
+ * assist and material logging), not clinical_chart.write. DOCTOR/ADMIN also
+ * carry clinical_assist.write per the permission matrix, so they can still
+ * log it too; RECEPTIONIST/FINANCE/STORE cannot, same as before.
+ */
+export async function logSpineSterilization(input: {
+  lineId: string;
+  sterilizerId?: string;
+  cycleNumber?: string;
+  instrumentSetDescription?: string;
+  mechanicalResult: SterilizationIndicatorResult;
+  chemicalIndicatorResult: ChemicalIndicatorResult;
+  biologicalIndicatorResult: BiologicalIndicatorResult;
+  implantInvolved: boolean;
+  correctiveAction?: string;
+}): Promise<SpineActionResult<{ id: string; passed: boolean }>> {
+  const ctx = await requireSpineAssistWrite();
   const line = await db.encounterProcedureLine.findFirst({
     where: { id: input.lineId, tenantId: ctx.tenantId },
     select: { encounter: { select: { appointmentId: true } } },
   });
   if (!line) throw new Error("Procedure line not found.");
 
-  const updated = await logSterilizationForLine({
-    tenantId: ctx.tenantId,
-    lineId: input.lineId,
-    userId: ctx.staffMember?.id,
+  return withSpineExpectedFailureCatch(async () => {
+    const created = await createSterilizationLogForLine({
+      tenantId: ctx.tenantId,
+      lineId: input.lineId,
+      sterilizerId: input.sterilizerId,
+      cycleNumber: input.cycleNumber,
+      instrumentSetDescription: input.instrumentSetDescription,
+      mechanicalResult: input.mechanicalResult,
+      chemicalIndicatorResult: input.chemicalIndicatorResult,
+      biologicalIndicatorResult: input.biologicalIndicatorResult,
+      implantInvolved: input.implantInvolved,
+      correctiveAction: input.correctiveAction,
+      staffMemberId: ctx.staffMember?.id ?? null,
+      userId: ctx.staffMember?.id,
+    });
+    revalidateSpinePaths(line.encounter.appointmentId);
+    return { id: created.id, passed: created.passed };
   });
-  revalidateSpinePaths(line.encounter.appointmentId);
-  return serializeDecimal(updated as Record<string, unknown>);
 }
 
 export async function logSpineMaterial(input: {

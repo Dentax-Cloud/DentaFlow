@@ -47,19 +47,27 @@ export function summarizeGatesFromRecords(input: {
   });
   const sterilization = evaluateSterilizationGates(input.sterilizationLogs ?? []);
 
-  const sterilAllClear =
-    sterilization.length === 0
-      ? "pending"
-      : sterilization.every((s) => s.cleared)
-        ? "cleared"
-        : "blocked";
-
   return {
     risk: risk.cleared ? "cleared" : "blocked",
     consent: consent.cleared ? "cleared" : "blocked",
     insurance: insurance.cleared ? "cleared" : "blocked",
-    sterilization: sterilAllClear,
+    sterilization: rollupSterilizationStatus(sterilization),
   };
+}
+
+/**
+ * Aggregates per-line sterilization results to one encounter-level status.
+ * A genuine failure (blocked) always wins over an unlogged line (pending) —
+ * "something actively failed inspection" is more urgent than "nothing
+ * attempted yet," and both are more urgent than "cleared."
+ */
+function rollupSterilizationStatus(
+  results: ReturnType<typeof evaluateSterilizationGates>,
+): "cleared" | "pending" | "blocked" {
+  if (results.length === 0) return "pending";
+  if (results.some((s) => s.status === "blocked")) return "blocked";
+  if (results.some((s) => s.status === "pending")) return "pending";
+  return "cleared";
 }
 
 export async function assertRiskClearedForEncounter(
@@ -92,7 +100,14 @@ export async function loadGateBundleForEncounter(tenantId: string, encounterId: 
         insuranceVerifications: { orderBy: { createdAt: "desc" }, take: 1 },
         procedureLines: {
           where: { status: { in: ["planned", "in_progress", "completed", "interrupted"] } },
-          select: { id: true, sterilizationLoggedAt: true },
+          select: {
+            id: true,
+            sterilizationLogs: {
+              orderBy: { loggedAt: "desc" },
+              take: 1,
+              select: { passed: true },
+            },
+          },
         },
       },
     }),
@@ -133,6 +148,10 @@ export async function assertProcedureStartGatesAllowed(params: {
   const line = encounter.procedureLines.find((l) => l.id === params.procedureLineId);
   if (!line) throw new Error("Procedure line not found on encounter.");
 
+  const latestLog = line.sterilizationLogs[0]
+    ? { passed: line.sterilizationLogs[0].passed }
+    : null;
+
   const summary = summarizeGatesFromRecords({
     risk: encounter.riskAssessments[0] ?? null,
     consent: encounter.consentRecords[0] ?? null,
@@ -140,7 +159,7 @@ export async function assertProcedureStartGatesAllowed(params: {
     sterilizationLogs: [
       {
         procedureLineId: line.id,
-        loggedAt: line.sterilizationLoggedAt,
+        latestLog,
       },
     ],
     preAuthOverridden: encounter.preAuthOverridden,
@@ -150,7 +169,7 @@ export async function assertProcedureStartGatesAllowed(params: {
   const steril = evaluateSterilizationGates([
     {
       procedureLineId: line.id,
-      loggedAt: line.sterilizationLoggedAt,
+      latestLog,
     },
   ]);
   const sterilGate = steril[0];
@@ -166,13 +185,6 @@ export async function assertProcedureStartGatesAllowed(params: {
 export function gateBundleToSummary(
   result: ReturnType<typeof evaluateEncounterGates>,
 ): GateSummary {
-  const sterilAllClear =
-    result.sterilization.length === 0
-      ? "pending"
-      : result.sterilization.every((s) => s.cleared)
-        ? "cleared"
-        : "blocked";
-
   return {
     risk: result.risk.cleared ? "cleared" : "blocked",
     consent: result.consent
@@ -185,7 +197,7 @@ export function gateBundleToSummary(
         ? "cleared"
         : "blocked"
       : "pending",
-    sterilization: sterilAllClear,
+    sterilization: rollupSterilizationStatus(result.sterilization),
   };
 }
 
@@ -208,7 +220,7 @@ export async function buildLiveGateSummary(
     insurance: encounter.insuranceVerifications[0] ?? null,
     sterilizationLogs: encounter.procedureLines.map((l) => ({
       procedureLineId: l.id,
-      loggedAt: l.sterilizationLoggedAt,
+      latestLog: l.sterilizationLogs[0] ? { passed: l.sterilizationLogs[0].passed } : null,
     })),
     preAuthOverridden: encounter.preAuthOverridden,
   });

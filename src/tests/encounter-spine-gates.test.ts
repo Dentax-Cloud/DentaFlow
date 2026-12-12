@@ -98,7 +98,7 @@ describe("encounter gates", () => {
       risk: risk({}),
       consent: consent({}),
       insurance: insurance({}),
-      sterilizationLogs: [{ procedureLineId: "p1", loggedAt: new Date() }],
+      sterilizationLogs: [{ procedureLineId: "p1", latestLog: { passed: true } }],
     });
     expect(result.risk.cleared).toBe(false);
     expect(result.consent).toBeNull();
@@ -112,8 +112,8 @@ describe("encounter gates", () => {
       consent: consent({}),
       insurance: insurance({}),
       sterilizationLogs: [
-        { procedureLineId: "p1", loggedAt: new Date() },
-        { procedureLineId: "p2", loggedAt: null },
+        { procedureLineId: "p1", latestLog: { passed: true } },
+        { procedureLineId: "p2", latestLog: null },
       ],
       now: new Date("2026-01-01T12:00:00Z"),
     });
@@ -130,8 +130,32 @@ describe("encounter gates", () => {
     expect(evaluateRiskGate(null).cleared).toBe(false);
     expect(evaluateConsentGate(null).cleared).toBe(false);
     expect(
-      evaluateSterilizationGate({ procedureLineId: "p", loggedAt: null }).cleared,
+      evaluateSterilizationGate({ procedureLineId: "p", latestLog: null }).cleared,
     ).toBe(false);
+  });
+
+  it("evaluateSterilizationGate distinguishes pending (never logged) from blocked (logged and failed)", () => {
+    const neverLogged = evaluateSterilizationGate({
+      procedureLineId: "p1",
+      latestLog: null,
+    });
+    expect(neverLogged.status).toBe("pending");
+    expect(neverLogged.cleared).toBe(false);
+
+    const failed = evaluateSterilizationGate({
+      procedureLineId: "p1",
+      latestLog: { passed: false },
+    });
+    expect(failed.status).toBe("blocked");
+    expect(failed.cleared).toBe(false);
+    expect("reason" in failed && failed.reason).toMatch(/quarantined/i);
+
+    const passed = evaluateSterilizationGate({
+      procedureLineId: "p1",
+      latestLog: { passed: true },
+    });
+    expect(passed.status).toBe("cleared");
+    expect(passed.cleared).toBe(true);
   });
 
   it("treats verification as stale outside window", () => {

@@ -440,6 +440,13 @@ export function encounterSelectForWorkspace() {
         provider: {
           select: { id: true, firstName: true, lastName: true },
         },
+        sterilizationLogs: {
+          orderBy: { loggedAt: "desc" as const },
+          take: 5,
+          include: {
+            loggedByStaff: { select: { firstName: true, lastName: true } },
+          },
+        },
       },
       orderBy: { createdAt: "asc" as const },
     },

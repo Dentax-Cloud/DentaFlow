@@ -200,30 +200,40 @@ describe("gate enforcement for procedure start", () => {
       risk: { ...riskCleared, clearedAt: null },
       consent: consentOk,
       insurance: insuranceOk,
-      sterilizationLogs: [{ procedureLineId: "l1", loggedAt: new Date() }],
+      sterilizationLogs: [{ procedureLineId: "l1", latestLog: { passed: true } }],
     });
     expect(result.allClear).toBe(false);
     expect(result.consent).toBeNull();
     expect(gateBundleToSummary(result).risk).toBe("blocked");
   });
 
-  it("requires sterilization per line after parallel gates clear", () => {
+  it("requires sterilization per line after parallel gates clear — pending (never logged) vs blocked (logged and failed) vs cleared", () => {
     const now = new Date("2026-01-01T12:00:00Z");
-    const blocked = evaluateEncounterGates({
+    const neverLogged = evaluateEncounterGates({
       risk: riskCleared,
       consent: consentOk,
       insurance: insuranceOk,
-      sterilizationLogs: [{ procedureLineId: "l1", loggedAt: null }],
+      sterilizationLogs: [{ procedureLineId: "l1", latestLog: null }],
       now,
     });
-    expect(blocked.allClear).toBe(false);
-    expect(gateBundleToSummary(blocked).sterilization).toBe("blocked");
+    expect(neverLogged.allClear).toBe(false);
+    expect(gateBundleToSummary(neverLogged).sterilization).toBe("pending");
+
+    const failed = evaluateEncounterGates({
+      risk: riskCleared,
+      consent: consentOk,
+      insurance: insuranceOk,
+      sterilizationLogs: [{ procedureLineId: "l1", latestLog: { passed: false } }],
+      now,
+    });
+    expect(failed.allClear).toBe(false);
+    expect(gateBundleToSummary(failed).sterilization).toBe("blocked");
 
     const clear = evaluateEncounterGates({
       risk: riskCleared,
       consent: consentOk,
       insurance: insuranceOk,
-      sterilizationLogs: [{ procedureLineId: "l1", loggedAt: now }],
+      sterilizationLogs: [{ procedureLineId: "l1", latestLog: { passed: true } }],
       now,
     });
     expect(clear.allClear).toBe(true);
@@ -330,10 +340,10 @@ describe("fresh encounter gate read-path (never throws)", () => {
     });
 
     expect(() =>
-      evaluateSterilizationGate({ procedureLineId: "p1", loggedAt: null }),
+      evaluateSterilizationGate({ procedureLineId: "p1", latestLog: null }),
     ).not.toThrow();
     expect(
-      evaluateSterilizationGate({ procedureLineId: "p1", loggedAt: null }).cleared,
+      evaluateSterilizationGate({ procedureLineId: "p1", latestLog: null }).cleared,
     ).toBe(false);
   });
 
