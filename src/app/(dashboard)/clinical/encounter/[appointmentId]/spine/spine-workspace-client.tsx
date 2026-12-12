@@ -40,10 +40,13 @@ import {
   scheduleSpineRecall,
   saveSpineCloseOutNote,
   completeSpineExam,
+  draftExamFindingsFromNotes,
+  getDifferentialDiagnosisSuggestions,
   recordSpineNursePresence,
   createVisitShareLink,
   setImagePatientShareable,
 } from "@/app/(dashboard)/features/clinical/encounter-spine-actions";
+import { FindingListEditor } from "@/components/clinical/finding-list-editor";
 import { NURSE_PRESENCE_STAGES } from "@/lib/encounter/types";
 import { isAnaesthesiaOrSedationCategory } from "@/lib/encounter/anaesthesia";
 import { AnaesthesiaCosignDialog } from "./anaesthesia-cosign-dialog";
@@ -99,8 +102,16 @@ type DraftState = {
   ackAllergyConflict: boolean;
   recallMonths: string;
   chiefComplaint: string;
-  findings: string;
+  toothNumbersInput: string;
+  extraoralFindings: string[];
+  intraoralFindings: string[];
+  radiographicFindings: string[];
   provisionalDiagnosis: string;
+  differentialDiagnosis: string[];
+  recommendedInvestigations: string[];
+  examRawNotes: string;
+  examAiGenerated: boolean;
+  examAiReviewConfirmed: boolean;
 };
 
 const EMPTY_DRAFT: DraftState = {
@@ -127,8 +138,16 @@ const EMPTY_DRAFT: DraftState = {
   ackAllergyConflict: false,
   recallMonths: "6",
   chiefComplaint: "",
-  findings: "",
+  toothNumbersInput: "",
+  extraoralFindings: [],
+  intraoralFindings: [],
+  radiographicFindings: [],
   provisionalDiagnosis: "",
+  differentialDiagnosis: [],
+  recommendedInvestigations: [],
+  examRawNotes: "",
+  examAiGenerated: false,
+  examAiReviewConfirmed: false,
 };
 
 function draftKey(encounterId: string) {
@@ -292,6 +311,62 @@ export function SpineWorkspaceClient({
 
   function patchDraft(partial: Partial<DraftState>) {
     setDraft((prev) => ({ ...prev, ...partial }));
+  }
+
+  const [examDrafting, setExamDrafting] = useState(false);
+  const [examDraftError, setExamDraftError] = useState<string | null>(null);
+  const [diffDxSuggestions, setDiffDxSuggestions] = useState<
+    { label: string; usageCount: number }[]
+  >([]);
+
+  function parseToothNumbers(raw: string): string[] {
+    return raw
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+  }
+
+  async function handleDraftExamFindings() {
+    if (!draft.examRawNotes.trim() || examDrafting) return;
+    setExamDrafting(true);
+    setExamDraftError(null);
+    try {
+      const toothNumbers = parseToothNumbers(draft.toothNumbersInput);
+      const result = await draftExamFindingsFromNotes({
+        rawNotes: draft.examRawNotes,
+        toothNumbers: toothNumbers.length ? toothNumbers : undefined,
+      });
+      if (!result.ok) {
+        setExamDraftError(result.error);
+        return;
+      }
+      patchDraft({
+        chiefComplaint: result.data.chiefComplaint,
+        extraoralFindings: result.data.extraoralFindings,
+        intraoralFindings: result.data.intraoralFindings,
+        radiographicFindings: result.data.radiographicFindings,
+        provisionalDiagnosis: result.data.provisionalDiagnosis,
+        differentialDiagnosis: result.data.differentialDiagnosis,
+        recommendedInvestigations: result.data.recommendedInvestigations,
+        examAiGenerated: true,
+        examAiReviewConfirmed: false,
+      });
+    } catch (e) {
+      setExamDraftError(
+        e instanceof Error ? e.message : "Something went wrong drafting from notes.",
+      );
+    } finally {
+      setExamDrafting(false);
+    }
+  }
+
+  async function handleDiffDxQuery(query: string) {
+    try {
+      const result = await getDifferentialDiagnosisSuggestions(query);
+      if (result.ok) setDiffDxSuggestions(result.data);
+    } catch {
+      // Suggestions are a convenience, not a requirement — fail silently.
+    }
   }
 
   const status = encounter.status as EncounterStatus;
@@ -892,13 +967,153 @@ export function SpineWorkspaceClient({
           {encounter.examCompletedAt ? (
             <p className="text-sm text-muted-foreground">Exam recorded by clinical staff.</p>
           ) : canWrite ? (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <textarea className={field} rows={3} placeholder="Chief complaint" value={draft.chiefComplaint} onChange={(e) => patchDraft({ chiefComplaint: e.target.value })} disabled={pending} />
-              <textarea className={field} rows={3} placeholder="Findings" value={draft.findings} onChange={(e) => patchDraft({ findings: e.target.value })} disabled={pending} />
-              <div className="space-y-2">
-                <textarea className={field} rows={3} placeholder="Provisional diagnosis" value={draft.provisionalDiagnosis} onChange={(e) => patchDraft({ provisionalDiagnosis: e.target.value })} disabled={pending} />
-                <button type="button" className={btnPrimary} disabled={!write} onClick={() => run(() => completeSpineExam({ encounterId: encounter.id, chiefComplaint: draft.chiefComplaint, findings: draft.findings, provisionalDiagnosis: draft.provisionalDiagnosis }), "Exam completed")}>Mark exam complete</button>
+            <div className="space-y-4">
+              <div className="space-y-2 rounded-md border border-dashed border-border p-3">
+                <label className={labelCls}>Rough notes (optional)</label>
+                <textarea
+                  className={field}
+                  rows={2}
+                  placeholder="Dictate or paste rough exam notes to draft the sections below with AI…"
+                  value={draft.examRawNotes}
+                  onChange={(e) => patchDraft({ examRawNotes: e.target.value })}
+                  disabled={pending || examDrafting}
+                />
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    className={btnSecondary}
+                    disabled={pending || examDrafting || !draft.examRawNotes.trim()}
+                    onClick={handleDraftExamFindings}
+                  >
+                    {examDrafting ? "Drafting…" : "Draft with AI"}
+                  </button>
+                  {examDraftError && (
+                    <span className="text-sm text-rose-700">{examDraftError}</span>
+                  )}
+                </div>
               </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Chief complaint</label>
+                  <textarea
+                    className={field}
+                    rows={2}
+                    placeholder="Chief complaint"
+                    value={draft.chiefComplaint}
+                    onChange={(e) => patchDraft({ chiefComplaint: e.target.value })}
+                    disabled={pending}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Tooth number(s)</label>
+                  <input
+                    type="text"
+                    className={field}
+                    placeholder="e.g. 46, 47"
+                    value={draft.toothNumbersInput}
+                    onChange={(e) => patchDraft({ toothNumbersInput: e.target.value })}
+                    disabled={pending}
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <FindingListEditor
+                  label="Extraoral examination"
+                  items={draft.extraoralFindings}
+                  onChange={(items) => patchDraft({ extraoralFindings: items })}
+                  placeholder="e.g. No facial swelling"
+                  disabled={pending}
+                />
+                <FindingListEditor
+                  label="Intraoral examination"
+                  items={draft.intraoralFindings}
+                  onChange={(items) => patchDraft({ intraoralFindings: items })}
+                  placeholder="e.g. Deep carious lesion on tooth #46"
+                  disabled={pending}
+                />
+                <FindingListEditor
+                  label="Radiographic findings"
+                  items={draft.radiographicFindings}
+                  onChange={(items) => patchDraft({ radiographicFindings: items })}
+                  placeholder="e.g. Deep caries extending close to the pulp chamber"
+                  disabled={pending}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className={labelCls}>Provisional diagnosis</label>
+                <textarea
+                  className={field}
+                  rows={2}
+                  placeholder="Provisional diagnosis"
+                  value={draft.provisionalDiagnosis}
+                  onChange={(e) => patchDraft({ provisionalDiagnosis: e.target.value })}
+                  disabled={pending}
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FindingListEditor
+                  label="Differential diagnosis"
+                  items={draft.differentialDiagnosis}
+                  onChange={(items) => patchDraft({ differentialDiagnosis: items })}
+                  placeholder="Type to search or add a new entry"
+                  disabled={pending}
+                  suggestions={diffDxSuggestions}
+                  onQueryChange={handleDiffDxQuery}
+                />
+                <FindingListEditor
+                  label="Recommended investigations"
+                  items={draft.recommendedInvestigations}
+                  onChange={(items) => patchDraft({ recommendedInvestigations: items })}
+                  placeholder="e.g. Pulp vitality test"
+                  disabled={pending}
+                />
+              </div>
+
+              {draft.examAiGenerated && (
+                <label className="flex items-start gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={draft.examAiReviewConfirmed}
+                    onChange={(e) => patchDraft({ examAiReviewConfirmed: e.target.checked })}
+                    disabled={pending}
+                  />
+                  <span>I have reviewed this AI-assisted content before completing the exam.</span>
+                </label>
+              )}
+
+              <button
+                type="button"
+                className={btnPrimary}
+                disabled={
+                  !write || (draft.examAiGenerated && !draft.examAiReviewConfirmed)
+                }
+                onClick={() =>
+                  run(
+                    () =>
+                      completeSpineExam({
+                        encounterId: encounter.id,
+                        chiefComplaint: draft.chiefComplaint,
+                        toothNumbers: parseToothNumbers(draft.toothNumbersInput),
+                        extraoralFindings: draft.extraoralFindings,
+                        intraoralFindings: draft.intraoralFindings,
+                        radiographicFindings: draft.radiographicFindings,
+                        provisionalDiagnosis: draft.provisionalDiagnosis,
+                        differentialDiagnosis: draft.differentialDiagnosis,
+                        recommendedInvestigations: draft.recommendedInvestigations,
+                        aiGenerated: draft.examAiGenerated,
+                        aiReviewConfirmed: draft.examAiReviewConfirmed,
+                      }),
+                    "Exam completed",
+                  )
+                }
+              >
+                Mark exam complete
+              </button>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">A clinician must complete the exam.</p>

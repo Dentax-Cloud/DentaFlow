@@ -49,6 +49,7 @@ model Tenant {
   clinicalNotes        ClinicalNote[]
   clinicalTemplates    ClinicalTemplate[]
   communicationLogs    CommunicationLog[]
+  differentialDiagnosisSuggestions DifferentialDiagnosisSuggestion[]
   doctors              Doctor[]
   feedbacks            Feedback[]
   patientInsurancePolicies  PatientInsurancePolicy[]
@@ -618,6 +619,16 @@ model ClinicalNote {
   bodyHtml       String?
   rawNotes       String?
   toothNumbers   String[]
+  // Structured exam findings (currently written by the encounter-spine's
+  // CHIEF_COMPLAINT_EXAM stage): { extraoral: string[], intraoral: string[],
+  // radiographic: string[], differentialDiagnosis: string[],
+  // recommendedInvestigations: string[] }. Nullable/additive - a note with
+  // no structured sections (every pre-existing row, and every non-EXAM
+  // noteType) simply has this as null and behaves exactly as before.
+  // `objective` keeps holding a flattened plain-text summary of these
+  // sections for anything that only reads the flat SOAP fields (print/export,
+  // notifications, older UI).
+  examFindings   Json?
   aiGenerated    Boolean               @default(false)
   aiEnhanced     Boolean               @default(false)
   currentVersion Int                   @default(1)
@@ -635,6 +646,25 @@ model ClinicalNote {
 
   @@index([tenantId, patientId])
   @@index([tenantId, appointmentId])
+}
+
+// Tenant-scoped, self-building suggestion list for the Differential Diagnosis
+// field on the encounter-spine exam form: every time a clinician saves a
+// differential-diagnosis entry, its label is upserted here with an
+// incremented usageCount, so the next clinician typing in the same tenant
+// sees a ranked autocomplete built from real prior usage - no separately
+// maintained taxonomy/admin screen needed.
+model DifferentialDiagnosisSuggestion {
+  id         String   @id @default(cuid())
+  tenantId   String
+  label      String
+  usageCount Int      @default(1)
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, label])
+  @@index([tenantId, usageCount])
 }
 
 model ClinicalNoteVersion {

@@ -50,7 +50,12 @@ import {
   type SpineActionResult,
 } from "@/lib/encounter/spine-action-result";
 import { requireAsaClassForRiskClear } from "@/lib/encounter/asa-class";
-import { assertExamDocumentationComplete } from "@/lib/encounter/exam";
+import {
+  assertAiReviewConfirmedIfNeeded,
+  assertExamDocumentationComplete,
+  formatExamFindingsSummary,
+} from "@/lib/encounter/exam";
+import { GateAssertionError } from "@/lib/encounter/errors";
 import type { EncounterStatus, EncounterProcedureLineStatus, PlannedVsPerformed } from "@/lib/encounter/types";
 import type { InterruptOutcome } from "@/lib/encounter/state-machine";
 import type { GateSummary } from "@/lib/encounter/types";
@@ -531,16 +536,29 @@ export async function transitionSpineEncounter(input: {
 export async function completeSpineExam(input: {
   encounterId: string;
   chiefComplaint: string;
-  findings: string;
+  toothNumbers: string[];
+  extraoralFindings: string[];
+  intraoralFindings: string[];
+  radiographicFindings: string[];
   provisionalDiagnosis: string;
+  differentialDiagnosis: string[];
+  recommendedInvestigations: string[];
+  /** True when any of the fields above came from an AI draft and were not fully retyped by hand. */
+  aiGenerated?: boolean;
+  /** Required (and checked server-side) whenever aiGenerated is true — see assertAiReviewConfirmedIfNeeded. */
+  aiReviewConfirmed?: boolean;
 }): Promise<SpineActionResult<{ noteId: string }>> {
   const ctx = await requireSpineWrite();
   if (!ctx.staffMember?.id) throw new Error("Staff member required to complete exam.");
   const staffId = ctx.staffMember.id;
   const owned = await assertEncounterOwned(ctx.tenantId, input.encounterId);
   return withSpineExpectedFailureCatch(async () => {
-    const { chiefComplaint, findings, provisionalDiagnosis } =
-      assertExamDocumentationComplete(input);
+    const aiGenerated = input.aiGenerated ?? false;
+    assertAiReviewConfirmedIfNeeded({
+      aiGenerated,
+      aiReviewConfirmed: input.aiReviewConfirmed ?? false,
+    });
+    const exam = assertExamDocumentationComplete(input);
     const note = await db.clinicalNote.create({
       data: {
         tenantId: ctx.tenantId,
@@ -549,10 +567,18 @@ export async function completeSpineExam(input: {
         appointmentId: owned.appointmentId,
         noteType: "EXAM",
         title: "Chief complaint / exam",
-        subjective: chiefComplaint,
-        objective: findings,
-        assessment: provisionalDiagnosis,
-        toothNumbers: [],
+        subjective: exam.chiefComplaint,
+        objective: formatExamFindingsSummary(exam),
+        assessment: exam.provisionalDiagnosis,
+        toothNumbers: exam.toothNumbers,
+        examFindings: {
+          extraoral: exam.extraoralFindings,
+          intraoral: exam.intraoralFindings,
+          radiographic: exam.radiographicFindings,
+          differentialDiagnosis: exam.differentialDiagnosis,
+          recommendedInvestigations: exam.recommendedInvestigations,
+        },
+        aiGenerated,
       },
     });
     await db.encounter.update({
@@ -570,10 +596,85 @@ export async function completeSpineExam(input: {
       action: AuditAction.CREATE,
       entity: "EncounterExam",
       entityId: input.encounterId,
-      metadata: { clinicalNoteId: note.id },
+      metadata: { clinicalNoteId: note.id, aiGenerated },
     });
+    // Best-effort: build up the tenant's differential-diagnosis autocomplete
+    // list from real usage. Never let a problem here block exam completion.
+    if (exam.differentialDiagnosis.length > 0) {
+      try {
+        await Promise.all(
+          exam.differentialDiagnosis.map((label) =>
+            db.differentialDiagnosisSuggestion.upsert({
+              where: { tenantId_label: { tenantId: ctx.tenantId, label } },
+              update: { usageCount: { increment: 1 }, lastUsedAt: new Date() },
+              create: { tenantId: ctx.tenantId, label },
+            }),
+          ),
+        );
+      } catch {
+        // Non-critical — the autocomplete list just won't learn from this
+        // save. The exam itself is already recorded above.
+      }
+    }
     revalidateSpinePaths(owned.appointmentId);
     return { noteId: note.id };
+  });
+}
+
+/**
+ * Drafts structured exam findings from a clinician's rough notes via AI —
+ * returns a draft only, never persists anything. The clinician reviews and
+ * edits the draft in the exam form; completing the exam with it requires
+ * the explicit review-confirmation checkbox (assertAiReviewConfirmedIfNeeded).
+ */
+export async function draftExamFindingsFromNotes(input: {
+  rawNotes: string;
+  toothNumbers?: string[];
+}): Promise<SpineActionResult<import("@/lib/ai/generate-exam-findings").ExamFindingsDraft>> {
+  await requireSpineWrite();
+  return withSpineExpectedFailureCatch(async () => {
+    if (!input.rawNotes.trim()) {
+      throw new GateAssertionError("Enter some rough notes to draft from first.");
+    }
+    const { generateExamFindings } = await import("@/lib/ai/generate-exam-findings");
+    try {
+      return await generateExamFindings({
+        rawNotes: input.rawNotes,
+        toothNumbers: input.toothNumbers,
+      });
+    } catch (err) {
+      if (err instanceof Error && err.message === "AI not configured") {
+        throw new GateAssertionError(
+          "AI drafting isn't configured for this clinic. Enter findings manually below.",
+        );
+      }
+      throw err;
+    }
+  });
+}
+
+/**
+ * Tenant-scoped, usage-ranked autocomplete suggestions for the Differential
+ * Diagnosis field, built up automatically every time completeSpineExam
+ * saves a differential-diagnosis entry (see DifferentialDiagnosisSuggestion
+ * in the schema). Free typing is always allowed alongside these suggestions.
+ */
+export async function getDifferentialDiagnosisSuggestions(
+  query: string,
+): Promise<SpineActionResult<{ label: string; usageCount: number }[]>> {
+  const ctx = await requireSpineWrite();
+  return withSpineExpectedFailureCatch(async () => {
+    const trimmed = query.trim();
+    const rows = await db.differentialDiagnosisSuggestion.findMany({
+      where: {
+        tenantId: ctx.tenantId,
+        ...(trimmed ? { label: { contains: trimmed, mode: "insensitive" as const } } : {}),
+      },
+      select: { label: true, usageCount: true },
+      orderBy: [{ usageCount: "desc" }, { lastUsedAt: "desc" }],
+      take: 8,
+    });
+    return rows;
   });
 }
 

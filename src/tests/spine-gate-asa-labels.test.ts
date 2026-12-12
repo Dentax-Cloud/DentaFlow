@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { GateAssertionError } from "@/lib/encounter/errors";
 import {
+  assertAiReviewConfirmedIfNeeded,
   assertExamCompleteForGatesTransition,
   assertExamDocumentationComplete,
 } from "@/lib/encounter/exam";
@@ -100,55 +101,94 @@ describe("wrapped gate / stage-transition failures", () => {
     expect(() => catchSpineExpectedFailure(plain)).toThrow(plain);
   });
 
+  function baseExamInput(overrides: Partial<Parameters<typeof assertExamDocumentationComplete>[0]> = {}) {
+    return {
+      chiefComplaint: "Pain",
+      toothNumbers: ["46"],
+      extraoralFindings: [],
+      intraoralFindings: ["Deep carious lesion on #46"],
+      radiographicFindings: [],
+      provisionalDiagnosis: "",
+      differentialDiagnosis: [],
+      recommendedInvestigations: [],
+      ...overrides,
+    };
+  }
+
   it("lists missing exam fields as GateAssertionError, not a plain Error", async () => {
     expect(() =>
-      assertExamDocumentationComplete({
-        chiefComplaint: "Pain",
-        findings: "  ",
-        provisionalDiagnosis: "",
-      }),
+      assertExamDocumentationComplete(
+        baseExamInput({ intraoralFindings: ["  "], provisionalDiagnosis: "" }),
+      ),
     ).toThrow(GateAssertionError);
 
     const missingBoth = await withSpineExpectedFailureCatch(async () => {
-      assertExamDocumentationComplete({
-        chiefComplaint: "Pain",
-        findings: "",
-        provisionalDiagnosis: "",
-      });
+      assertExamDocumentationComplete(
+        baseExamInput({ intraoralFindings: [], provisionalDiagnosis: "" }),
+      );
     });
     expect(missingBoth).toEqual({
       ok: false,
-      error: "Findings and Provisional diagnosis are required to complete the exam.",
+      error: "Intraoral findings and Provisional diagnosis are required to complete the exam.",
     });
 
-    const missingFindings = await withSpineExpectedFailureCatch(async () => {
-      assertExamDocumentationComplete({
-        chiefComplaint: "",
-        findings: "Caries",
-        provisionalDiagnosis: "",
-      });
+    const missingIntraoral = await withSpineExpectedFailureCatch(async () => {
+      assertExamDocumentationComplete(
+        baseExamInput({ chiefComplaint: "", intraoralFindings: [], provisionalDiagnosis: "" }),
+      );
     });
-    expect(missingFindings).toEqual({
+    expect(missingIntraoral).toEqual({
       ok: false,
-      error: "Chief complaint and Provisional diagnosis are required to complete the exam.",
+      error:
+        "Chief complaint, Intraoral findings, and Provisional diagnosis are required to complete the exam.",
     });
 
     const missingDiagnosis = await withSpineExpectedFailureCatch(async () => {
-      assertExamDocumentationComplete({
-        chiefComplaint: "",
-        findings: "",
-        provisionalDiagnosis: "K02.9",
-      });
+      assertExamDocumentationComplete(
+        baseExamInput({ chiefComplaint: "", provisionalDiagnosis: "K02.9" }),
+      );
     });
     expect(missingDiagnosis).toEqual({
       ok: false,
-      error: "Chief complaint and Findings are required to complete the exam.",
+      error: "Chief complaint is required to complete the exam.",
     });
 
     const plain = new Error(
-      "Chief complaint, findings, and provisional diagnosis are required to complete the exam.",
+      "Chief complaint, Intraoral findings, and Provisional diagnosis are required to complete the exam.",
     );
     expect(() => catchSpineExpectedFailure(plain)).toThrow(plain);
+  });
+
+  it("sanitizes structured sections — trims entries and drops empty ones", () => {
+    const result = assertExamDocumentationComplete(
+      baseExamInput({
+        intraoralFindings: ["  Deep caries  ", "", "Sensitive to cold "],
+        provisionalDiagnosis: "  Symptomatic Irreversible Pulpitis  ",
+        differentialDiagnosis: ["Reversible Pulpitis", "  ", "Cracked Tooth Syndrome"],
+      }),
+    );
+    expect(result.intraoralFindings).toEqual(["Deep caries", "Sensitive to cold"]);
+    expect(result.provisionalDiagnosis).toBe("Symptomatic Irreversible Pulpitis");
+    expect(result.differentialDiagnosis).toEqual([
+      "Reversible Pulpitis",
+      "Cracked Tooth Syndrome",
+    ]);
+  });
+
+  it("blocks completing an AI-drafted exam until the clinician confirms they reviewed it (regression)", () => {
+    expect(() =>
+      assertAiReviewConfirmedIfNeeded({ aiGenerated: true, aiReviewConfirmed: false }),
+    ).toThrow(GateAssertionError);
+    expect(() =>
+      assertAiReviewConfirmedIfNeeded({ aiGenerated: true, aiReviewConfirmed: false }),
+    ).toThrow(/reviewed this AI-assisted content/);
+    expect(() =>
+      assertAiReviewConfirmedIfNeeded({ aiGenerated: true, aiReviewConfirmed: true }),
+    ).not.toThrow();
+    // A manually-typed exam (not AI-drafted) never needs this confirmation.
+    expect(() =>
+      assertAiReviewConfirmedIfNeeded({ aiGenerated: false, aiReviewConfirmed: false }),
+    ).not.toThrow();
   });
 
   it("does not treat a completed exam as blocked just because insurance is blocked", () => {
