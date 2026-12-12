@@ -312,6 +312,16 @@ describe("call-site wiring", () => {
     expect(client).toContain("isValidAsaClass(draft.asaClass)");
     expect(client).not.toContain('placeholder="e.g. II"');
     expect(client).not.toMatch(/R \$\{gates\.risk\}/);
+    // Regression: the Billing Drawer's insuranceChipStatus must not
+    // independently short-circuit to "overridden" from the raw
+    // preAuthOverridden flag — it must only relabel an already-cleared
+    // gate (same rule as EncounterGateSummary / formatCollapsedGateSummary).
+    expect(client).toContain(
+      'gates.insurance === "cleared" && encounter.preAuthOverridden',
+    );
+    expect(client).not.toMatch(
+      /const insuranceChipStatus: GateChipStatus = encounter\.preAuthOverridden\s*\n\s*\? "overridden"/,
+    );
   });
 });
 

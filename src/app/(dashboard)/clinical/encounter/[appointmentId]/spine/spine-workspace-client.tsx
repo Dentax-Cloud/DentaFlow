@@ -380,9 +380,13 @@ export function SpineWorkspaceClient({
 
   // Same chip source as Gate Summary (live gates from buildLiveGateSummary /
   // evaluateInsuranceGate) — do not re-derive with a softer stale→pending map.
-  const insuranceChipStatus: GateChipStatus = encounter.preAuthOverridden
-    ? "overridden"
-    : gates.insurance;
+  // "overridden" only relabels a gate that is ALREADY cleared; preAuthOverridden
+  // only waives the denied-pre-auth check, never staleness/ineligibility, so a
+  // still-blocked gate must keep showing "blocked" even when the flag is set.
+  const insuranceChipStatus: GateChipStatus =
+    gates.insurance === "cleared" && encounter.preAuthOverridden
+      ? "overridden"
+      : gates.insurance;
 
   const insuranceDrawerLabel = useMemo(() => {
     if (!hasMounted || !insuranceVerification?.verifiedAt) return "Insurance";
