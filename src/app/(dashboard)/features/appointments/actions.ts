@@ -18,9 +18,11 @@ import {
   resolveClinicTimezone,
 } from "@/lib/datetime/clinic-timezone";
 import { getStaffActor, requireTenantContext } from "@/lib/tenant/context";
+import { requireStaffMemberRole } from "@/lib/rbac/staff-role";
 import { notifyAppointmentStatus } from "@/lib/notifications/notification-service";
 import { AuditAction, AppointmentStatus } from "@prisma/client";
 import {
+  advancePatientReadinessSchema,
   createBlockTimeSchema,
   updateAppointmentChairSchema,
   updateAppointmentStatusSchema,
@@ -191,6 +193,57 @@ export const updateAppointmentStatus = createAction({
       entity: "Appointment",
       entityId: appointment.id,
       metadata: { status: input.status },
+    });
+    return appointment;
+  },
+});
+
+/**
+ * Patient-readiness redesign (2026-12-13). Neither appointments.write
+ * (RECEPTIONIST + ADMIN) nor clinical_assist.write (DOCTOR + NURSE + ADMIN)
+ * alone covers everyone who legitimately owns part of this progression —
+ * front desk calls the patient in, the nurse seats them, takes vitals, and
+ * marks them ready — so this gate is deliberately either/or rather than
+ * reusing a single existing permission key.
+ */
+export const advancePatientReadiness = createAction({
+  schema: advancePatientReadinessSchema,
+  permission: async (ctx) => {
+    const role = requireStaffMemberRole(ctx);
+    const allowed =
+      hasPermission(role, PERMISSIONS.appointments.write) ||
+      hasPermission(role, PERMISSIONS.clinical_assist.write);
+    if (!allowed) throw new Error("FORBIDDEN");
+  },
+  handler: async (input, ctx) => {
+    const existing = await db.appointment.findFirst({
+      where: tenantWhere(ctx.tenant.id, { id: input.id }),
+    });
+    if (!existing) throw new Error("Appointment not found");
+    if (existing.isBlock) throw new Error("Blocked time has no readiness stage");
+
+    // Only meaningful between check-in and being seen — stale values left
+    // over from an earlier ARRIVED window are harmless (the UI only reads
+    // this field while status is ARRIVED) but don't let new writes happen
+    // outside that window, to avoid confusing audit-log noise.
+    if (input.stage !== null && existing.status !== "ARRIVED") {
+      throw new Error("Patient must be checked in before setting a readiness stage");
+    }
+
+    const appointment = await db.appointment.update({
+      where: { id: input.id },
+      data: { readinessStage: input.stage },
+      include: { patient: true, chair: true, doctor: { include: { user: true } } },
+    });
+
+    await broadcastAppointmentUpdate(ctx.tenant.id, appointment);
+    await createAuditLog({
+      tenantId: ctx.tenant.id,
+      userId: getStaffActor(ctx).id,
+      action: AuditAction.UPDATE,
+      entity: "Appointment",
+      entityId: appointment.id,
+      metadata: { readinessStage: input.stage },
     });
     return appointment;
   },

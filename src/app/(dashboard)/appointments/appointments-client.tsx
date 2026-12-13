@@ -24,10 +24,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  advancePatientReadiness,
   updateAppointmentChair,
   updateAppointmentStatus,
   updateAppointmentTime,
 } from "@/app/(dashboard)/features/appointments/actions";
+import {
+  READINESS_STAGE_LABEL,
+  isValidReadinessStage,
+  nextReadinessStage,
+  type PatientReadinessStage,
+} from "@/lib/appointments/readiness";
 import { getPusherClient, isRealtimeAvailable, tenantChannel } from "@/lib/pusher-client";
 import { Radio, WifiOff, AlertCircle, CalendarPlus } from "lucide-react";
 import Link from "next/link";
@@ -157,6 +164,15 @@ export function AppointmentsClient({
   const canStartChairside = staffRole
     ? hasPermission(staffRole, PERMISSIONS.clinical_chart.write)
     : false;
+  // Patient-readiness redesign (2026-12-13): neither appointments.write nor
+  // clinical_assist.write alone covers everyone who owns part of this
+  // progression (front desk calls the patient in; the nurse seats them,
+  // takes vitals, marks them ready) — matches the server action's own
+  // either/or gate in features/appointments/actions.ts.
+  const canAdvanceReadiness = staffRole
+    ? hasPermission(staffRole, PERMISSIONS.appointments.write) ||
+      hasPermission(staffRole, PERMISSIONS.clinical_assist.write)
+    : false;
 
   useEffect(() => {
     setAppointments(initialAppointments);
@@ -250,6 +266,15 @@ export function AppointmentsClient({
     }
   }
 
+  async function setReadiness(id: string, stage: PatientReadinessStage | null) {
+    const result = await advancePatientReadiness({ id, stage });
+    if (result.success) {
+      router.refresh();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
   function renderStatusActions(apt: AppointmentWithRelations) {
     if (apt.isBlock) return null;
 
@@ -269,8 +294,40 @@ export function AppointmentsClient({
       }
     }
 
+    // Patient-readiness redesign (2026-12-13): a nurse/front-desk-owned
+    // sub-progression that only applies while checked in but not yet
+    // seated with the doctor. Shown alongside, never instead of, the
+    // existing Start action — it's a finer-grained signal, not a gate.
+    const currentReadiness: PatientReadinessStage | null = isValidReadinessStage(
+      apt.readinessStage,
+    )
+      ? apt.readinessStage
+      : null;
+    const showReadiness = canAdvanceReadiness && apt.status === "ARRIVED";
+    const readinessNext =
+      showReadiness && currentReadiness !== "READY_FOR_DOCTOR"
+        ? nextReadinessStage(currentReadiness)
+        : null;
+
     return (
       <div className="flex flex-wrap items-center gap-2">
+        {showReadiness && (
+          <>
+            {currentReadiness && (
+              <Badge variant="secondary">{READINESS_STAGE_LABEL[currentReadiness]}</Badge>
+            )}
+            {readinessNext && (
+              <Button
+                size="sm"
+                type="button"
+                variant="ghost"
+                onClick={() => void setReadiness(apt.id, readinessNext)}
+              >
+                Mark: {READINESS_STAGE_LABEL[readinessNext]}
+              </Button>
+            )}
+          </>
+        )}
         {actions.map((action) => (
           <Button
             key={action.label}

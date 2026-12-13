@@ -476,6 +476,16 @@ model Appointment {
   startTime    DateTime
   endTime      DateTime
   status       AppointmentStatus @default(SCHEDULED)
+  /// Patient-readiness redesign (2026-12-13) — a nurse/front-desk-owned
+  /// sub-progression that only means something while status is ARRIVED:
+  /// CALLED_IN | SEATED | VITALS_TAKEN | READY_FOR_DOCTOR (see
+  /// src/lib/appointments/readiness.ts). Deliberately NOT a new
+  /// AppointmentStatus value — that enum is read/matched by ~15 other
+  /// files (scheduling conflicts, notifications, the clinical encounter
+  /// queue, chair availability...), several with no compiler safety net,
+  /// so widening it risks silent gaps elsewhere. This field is additive
+  /// and inert everywhere except where it's explicitly read.
+  readinessStage String?
   isBlock      Boolean           @default(false)
   type         String?
   notes        String?

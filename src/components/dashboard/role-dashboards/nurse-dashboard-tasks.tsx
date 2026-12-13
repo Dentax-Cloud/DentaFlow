@@ -205,17 +205,33 @@ export function NurseDashboardTasks({ tasks }: { tasks: NurseTasks }) {
             <CardTitle className="text-sm font-medium">Chair status</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            {tasks.chairs.map((chair) => (
-              <div
-                key={chair.chairId}
-                className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
-              >
-                <span className="font-medium">{chair.chairName}</span>
-                <Badge className={CHAIR_STATUS_CLASS[chair.status]} variant="secondary">
-                  {CHAIR_STATUS_LABEL[chair.status]}
-                </Badge>
-              </div>
-            ))}
+            {tasks.chairs.map((chair) => {
+              // A chair's setup record goes ACTIVE the moment the setup
+              // wizard finishes, before the nurse has actually checked the
+              // tray — so "Ready" alone doesn't mean the checklist is done.
+              // This is the one place that distinction surfaces.
+              const trayUnconfirmed = chair.status === "READY" && !chair.trayConfirmed;
+              return (
+                <div
+                  key={chair.chairId}
+                  className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+                >
+                  <span className="font-medium">{chair.chairName}</span>
+                  {trayUnconfirmed ? (
+                    <Badge
+                      className="bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+                      variant="secondary"
+                    >
+                      Ready — tray unconfirmed
+                    </Badge>
+                  ) : (
+                    <Badge className={CHAIR_STATUS_CLASS[chair.status]} variant="secondary">
+                      {CHAIR_STATUS_LABEL[chair.status]}
+                    </Badge>
+                  )}
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
       )}

@@ -185,6 +185,17 @@ export type NurseChairStatusRow = {
   chairId: string;
   chairName: string;
   status: ChairDisplayStatus;
+  /**
+   * Chair-ready redesign (2026-12-13) — whether today's chair-prep checklist
+   * (ChairPrepDay, item #46) has been ticked for this chair, separate from
+   * `status`. A chair's ChairDaySetup already flips to ACTIVE the moment the
+   * setup wizard finishes (before the nurse has physically checked the tray),
+   * so `status === "READY"` on its own doesn't mean the tray was confirmed —
+   * this flag is what actually changes once the nurse finishes the
+   * checklist, without altering getChairStatus()'s shared state machine
+   * (also used by the Chair Setup page) or its ChairDisplayStatus values.
+   */
+  trayConfirmed: boolean;
 };
 
 export type NurseDashboardTasks = {
@@ -221,7 +232,7 @@ async function getNurseDashboardTasks(
 ): Promise<NurseDashboardTasks> {
   const todayIso = todayStart.toISOString().split("T")[0];
 
-  const [session, chairs, todayChairAppointments, sterilizationPassed, sterilizationFailed, pendingSterilizationLines, lowStockItems, lowStockCount] =
+  const [session, chairs, todayChairAppointments, sterilizationPassed, sterilizationFailed, pendingSterilizationLines, lowStockItems, lowStockCount, todayPreppedChairs] =
     await Promise.all([
       db.daySession.findFirst({
         where: { tenantId, sessionDate: todayIso, branchId: null },
@@ -274,7 +285,13 @@ async function getNurseDashboardTasks(
           AND "deletedAt" IS NULL
           AND quantity <= COALESCE("minStockAlert", "reorderLevel")
       `,
+      db.chairPrepDay.findMany({
+        where: { tenantId, prepDate: todayIso, preparedAt: { not: null } },
+        select: { chairId: true },
+      }),
     ]);
+
+  const trayConfirmedChairIds = new Set(todayPreppedChairs.map((p) => p.chairId));
 
   const inChairByChair = new Map<string, boolean>();
   for (const appt of todayChairAppointments) {
@@ -300,7 +317,12 @@ async function getNurseDashboardTasks(
     if (status === "NOT_SETUP" || status === "SETTING_UP") notSetupCount += 1;
     else if (status === "READY") readyCount += 1;
     else if (status === "IN_USE") inUseCount += 1;
-    return { chairId: chair.id, chairName: chair.name, status };
+    return {
+      chairId: chair.id,
+      chairName: chair.name,
+      status,
+      trayConfirmed: trayConfirmedChairIds.has(chair.id),
+    };
   });
 
   // Reuses the same isLowStock()/reorderAt() the Inventory list itself uses

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppointmentStatus } from "@prisma/client";
+import { READINESS_STAGES } from "@/lib/appointments/readiness";
 
 export const createBlockTimeSchema = z.object({
   title: z.string().min(1),
@@ -15,6 +16,12 @@ export const createBlockTimeSchema = z.object({
 export const updateAppointmentStatusSchema = z.object({
   id: z.string(),
   status: z.nativeEnum(AppointmentStatus),
+});
+
+export const advancePatientReadinessSchema = z.object({
+  id: z.string(),
+  // null clears the stage (e.g. a correction) without requiring a separate action.
+  stage: z.enum(READINESS_STAGES).nullable(),
 });
 
 export const updateAppointmentChairSchema = z.object({

@@ -1,0 +1,11 @@
+-- Patient-readiness redesign (2026-12-13) — a nurse/front-desk-owned
+-- sub-progression (CALLED_IN -> SEATED -> VITALS_TAKEN -> READY_FOR_DOCTOR)
+-- that only applies while an appointment's existing status is ARRIVED.
+--
+-- Additive only: one nullable column on an existing table, no backfill, no
+-- existing column touched, no new enum type. Deliberately plain TEXT rather
+-- than a Postgres enum, matching this schema's existing convention for
+-- workflow-status fields stored as plain strings (see ChairDaySetup.status,
+-- DaySession.status) — adding a value later is a code change only, not
+-- another ALTER TYPE migration.
+ALTER TABLE "Appointment" ADD COLUMN IF NOT EXISTS "readinessStage" TEXT;
