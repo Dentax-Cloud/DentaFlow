@@ -25,7 +25,11 @@ import { normalizeDashboardRole } from "@/lib/rbac/permissions";
 import { updateAppointmentStatus } from "@/app/(dashboard)/features/appointments/actions";
 import { toast } from "sonner";
 import { StoreDashboardHome } from "@/components/dashboard/role-dashboards/role-dashboard-homes";
-import type { StoreDashboardStats } from "@/app/(dashboard)/features/dashboard/queries";
+import { NurseDashboardTasks } from "@/components/dashboard/role-dashboards/nurse-dashboard-tasks";
+import type {
+  StoreDashboardStats,
+  NurseDashboardTasks as NurseTasks,
+} from "@/app/(dashboard)/features/dashboard/queries";
 
 type KPIs = {
   todayAppointments: number;
@@ -54,6 +58,7 @@ type Extras = {
   waitingCount: number;
   pendingTreatmentPlans: number;
   storeStats: StoreDashboardStats | null;
+  nurseTasks: NurseTasks | null;
 };
 
 const statusLabel: Record<string, string> = {
@@ -290,7 +295,11 @@ export function DashboardClient({
         </div>
       )}
 
-      {isNurseView && (
+      {isNurseView && extras.nurseTasks && (
+        <NurseDashboardTasks tasks={extras.nurseTasks} />
+      )}
+
+      {isNurseView && !extras.nurseTasks && (
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
             <CardHeader className="pb-2">

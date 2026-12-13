@@ -1,9 +1,12 @@
 import { db } from "@/lib/db";
 import { startOfDay, endOfDay } from "date-fns";
-import type { UserRole } from "@prisma/client";
+import { AppointmentStatus, type UserRole } from "@prisma/client";
 import { normalizeDashboardRole } from "@/lib/rbac/permissions";
 import { billedInvoiceWhere, reportRangeBounds, roundMoney } from "@/lib/reports/revenue";
 import { computeChairUtilization } from "@/lib/scheduling/chair-utilization";
+import { getChairStatus } from "@/lib/chair-setup/helpers";
+import type { ChairDisplayStatus } from "@/lib/chair-setup/types";
+import { isLowStock, reorderAt } from "@/lib/inventory/inventory-list-filters";
 
 export async function getDashboardKPIs(tenantId: string) {
   const todayStart = startOfDay(new Date());
@@ -170,6 +173,172 @@ export async function getStoreDashboardStats(tenantId: string): Promise<StoreDas
   };
 }
 
+export type NurseMedicalAlertRow = {
+  patientId: string;
+  patientName: string;
+  appointmentTime: Date;
+  status: string;
+  allergies: string[];
+};
+
+export type NurseChairStatusRow = {
+  chairId: string;
+  chairName: string;
+  status: ChairDisplayStatus;
+};
+
+export type NurseDashboardTasks = {
+  sessionOpen: boolean;
+  chairs: NurseChairStatusRow[];
+  notSetupCount: number;
+  readyCount: number;
+  inUseCount: number;
+  sterilization: {
+    pendingCount: number;
+    failedCount: number;
+    passedTodayCount: number;
+  };
+  lowStock: {
+    count: number;
+    topItems: Array<{ id: string; name: string; quantity: number; reorderAt: number }>;
+  };
+  medicalAlerts: NurseMedicalAlertRow[];
+};
+
+/**
+ * Item: nurse-dashboard redesign (2026-12-13), Priority 1 scope — turns the
+ * nurse dashboard from three passive stat cards into task cards backed by
+ * data that already exists (chair prep from item #46, sterilization from
+ * item #63, inventory reorder levels, Patient.allergies). Reuses
+ * getChairStatus() from chair-setup/helpers.ts — the exact same state
+ * machine the Chair Setup page itself uses — rather than inventing a second
+ * one, so "Ready"/"In use"/"Not set up" mean the same thing in both places.
+ */
+async function getNurseDashboardTasks(
+  tenantId: string,
+  todayStart: Date,
+  todayEnd: Date,
+): Promise<NurseDashboardTasks> {
+  const todayIso = todayStart.toISOString().split("T")[0];
+
+  const [session, chairs, todayChairAppointments, sterilizationPassed, sterilizationFailed, pendingSterilizationLines, lowStockItems, lowStockCount] =
+    await Promise.all([
+      db.daySession.findFirst({
+        where: { tenantId, sessionDate: todayIso, branchId: null },
+        include: { chairSetups: true },
+      }),
+      db.chair.findMany({
+        where: { tenantId, isActive: true },
+        select: { id: true, name: true, status: true },
+        orderBy: { number: "asc" },
+      }),
+      db.appointment.findMany({
+        where: {
+          tenantId,
+          deletedAt: null,
+          isBlock: false,
+          chairId: { not: null },
+          startTime: { gte: todayStart, lte: todayEnd },
+        },
+        select: { chairId: true, status: true },
+      }),
+      db.sterilizationLog.count({
+        where: { tenantId, passed: true, loggedAt: { gte: todayStart, lte: todayEnd } },
+      }),
+      db.sterilizationLog.count({
+        where: { tenantId, passed: false, loggedAt: { gte: todayStart, lte: todayEnd } },
+      }),
+      db.encounterProcedureLine.count({
+        where: {
+          tenantId,
+          status: { in: ["planned", "in_progress"] },
+          encounter: { startedAt: { gte: todayStart, lte: todayEnd } },
+          sterilizationLogs: { none: {} },
+        },
+      }),
+      db.inventoryItem.findMany({
+        where: { tenantId, deletedAt: null },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          quantity: true,
+          reorderLevel: true,
+          minStockAlert: true,
+        },
+      }),
+      db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "InventoryItem"
+        WHERE "tenantId" = ${tenantId}
+          AND "deletedAt" IS NULL
+          AND quantity <= COALESCE("minStockAlert", "reorderLevel")
+      `,
+    ]);
+
+  const inChairByChair = new Map<string, boolean>();
+  for (const appt of todayChairAppointments) {
+    if (!appt.chairId) continue;
+    if (appt.status === AppointmentStatus.IN_CHAIR) inChairByChair.set(appt.chairId, true);
+  }
+
+  const setupByChair = new Map<string, { status: string }>(
+    (session?.chairSetups ?? []).map((s) => [s.chairId, { status: s.status }]),
+  );
+
+  let notSetupCount = 0;
+  let readyCount = 0;
+  let inUseCount = 0;
+  const chairRows: NurseChairStatusRow[] = chairs.map((chair) => {
+    const setup = setupByChair.get(chair.id) ?? null;
+    const status = getChairStatus({
+      chairStatus: chair.status,
+      sessionStatus: session?.status ?? null,
+      setup: setup ? { status: setup.status } : null,
+      hasActivePatient: inChairByChair.get(chair.id) ?? false,
+    });
+    if (status === "NOT_SETUP" || status === "SETTING_UP") notSetupCount += 1;
+    else if (status === "READY") readyCount += 1;
+    else if (status === "IN_USE") inUseCount += 1;
+    return { chairId: chair.id, chairName: chair.name, status };
+  });
+
+  // Reuses the same isLowStock()/reorderAt() the Inventory list itself uses
+  // (inventory-list-filters.ts), so "low stock" means the exact same thing on
+  // this dashboard card as it does on the Inventory page — not a second,
+  // independently-maintained threshold. The $queryRaw count above applies the
+  // identical COALESCE(minStockAlert, reorderLevel) rule in SQL.
+  const lowStockTop = lowStockItems
+    .filter((i) => isLowStock({ ...i, category: null }))
+    // Most-critical first (furthest below its reorder point).
+    .sort((a, b) => a.quantity - reorderAt(a) - (b.quantity - reorderAt(b)))
+    .slice(0, 5)
+    .map((i) => ({
+      id: i.id,
+      name: i.name,
+      quantity: i.quantity,
+      reorderAt: reorderAt(i),
+    }));
+
+  return {
+    sessionOpen: session?.status === "OPEN",
+    chairs: chairRows,
+    notSetupCount,
+    readyCount,
+    inUseCount,
+    sterilization: {
+      pendingCount: pendingSterilizationLines,
+      failedCount: sterilizationFailed,
+      passedTodayCount: sterilizationPassed,
+    },
+    lowStock: {
+      count: lowStockCount[0]?.count ?? 0,
+      topItems: lowStockTop,
+    },
+    medicalAlerts: [],
+  };
+}
+
 export async function getRoleDashboardExtras(
   tenantId: string,
   role: UserRole,
@@ -196,10 +365,14 @@ export async function getRoleDashboardExtras(
     ...(doctorId ? { doctorId } : {}),
   };
 
-  const [todayList, waitingCount, pendingPlans, storeStats] = await Promise.all([
+  const [todayList, waitingCount, pendingPlans, storeStats, nurseTasks] = await Promise.all([
     db.appointment.findMany({
       where: todayWhere,
-      include: { patient: { select: { id: true, firstName: true, lastName: true } } },
+      include: {
+        patient: {
+          select: { id: true, firstName: true, lastName: true, allergies: true },
+        },
+      },
       orderBy: { startTime: "asc" },
       take: 20,
     }),
@@ -222,7 +395,27 @@ export async function getRoleDashboardExtras(
     dashboardRole === "STORE"
       ? getStoreDashboardStats(tenantId)
       : Promise.resolve(null),
+    dashboardRole === "NURSE"
+      ? getNurseDashboardTasks(tenantId, todayStart, todayEnd).catch(() => null)
+      : Promise.resolve(null),
   ]);
+
+  const medicalAlerts: NurseMedicalAlertRow[] = nurseTasks
+    ? todayList
+        .filter(
+          (a) =>
+            a.patient &&
+            a.patient.allergies.length > 0 &&
+            !["COMPLETED", "CANCELED", "NO_SHOW"].includes(a.status),
+        )
+        .map((a) => ({
+          patientId: a.patient!.id,
+          patientName: `${a.patient!.firstName} ${a.patient!.lastName}`,
+          appointmentTime: a.startTime,
+          status: a.status,
+          allergies: a.patient!.allergies,
+        }))
+    : [];
 
   return {
     todayAppointments: todayList
@@ -238,5 +431,6 @@ export async function getRoleDashboardExtras(
     waitingCount,
     pendingTreatmentPlans: pendingPlans,
     storeStats,
+    nurseTasks: nurseTasks ? { ...nurseTasks, medicalAlerts } : null,
   };
 }
