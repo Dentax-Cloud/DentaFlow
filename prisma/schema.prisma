@@ -2726,8 +2726,8 @@ model HandoverNote {
   acknowledgedByStaffId String?
 
   tenant              Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  author              StaffMember? @relation(“HandoverNoteAuthor”, fields: [authorStaffId], references: [id], onDelete: SetNull)
-  acknowledgedByStaff StaffMember? @relation(“HandoverNoteAcknowledgedBy”, fields: [acknowledgedByStaffId], references: [id], onDelete: SetNull)
+  author              StaffMember? @relation("HandoverNoteAuthor", fields: [authorStaffId], references: [id], onDelete: SetNull)
+  acknowledgedByStaff StaffMember? @relation("HandoverNoteAcknowledgedBy", fields: [acknowledgedByStaffId], references: [id], onDelete: SetNull)
   patient             Patient?     @relation(fields: [patientId], references: [id], onDelete: SetNull)
   appointment         Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
 
