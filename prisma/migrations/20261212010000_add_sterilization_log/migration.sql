@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS "SterilizationLog" (
   CONSTRAINT "SterilizationLog_procedureLineId_fkey"
     FOREIGN KEY ("procedureLineId") REFERENCES "EncounterProcedureLine"("id") ON DELETE CASCADE,
   CONSTRAINT "SterilizationLog_loggedByStaffId_fkey"
-    FOREIGN KEY ("loggedByStaffId") REFERENCES "StaffMember"("id") ON DELETE SET NULL
+    FOREIGN KEY ("loggedByStaffId") REFERENCES "User"("id") ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS "SterilizationLog_tenantId_idx"
