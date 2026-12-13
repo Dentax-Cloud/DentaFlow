@@ -161,6 +161,7 @@ model Tenant {
   inventoryLocations    InventoryLocation[]
   procedureBomItems     ProcedureBomItem[]
   chairPrepDays         ChairPrepDay[]
+  handoverNotes         HandoverNote[]
 }
 
 model TenantApprovalRequest {
@@ -241,6 +242,8 @@ model StaffMember {
   procedureLineCosigns    EncounterProcedureLine[] @relation("EncounterLineCosign")
   sterilizationLogsRecorded SterilizationLog[]     @relation("SterilizationLogLoggedBy")
   procedureLineCosignActors EncounterProcedureLine[] @relation("EncounterLineCosignActor")
+  handoverNotesAuthored     HandoverNote[]           @relation("HandoverNoteAuthor")
+  handoverNotesAcknowledged HandoverNote[]           @relation("HandoverNoteAcknowledgedBy")
 
   @@index([tenantId])
   @@index([authUserId])
@@ -380,6 +383,7 @@ model Patient {
   memberships           PatientMembership[]
   corporateAccount      CorporateAccount?     @relation(fields: [corporateAccountId], references: [id], onDelete: SetNull)
   encounters            Encounter[]
+  handoverNotes         HandoverNote[]
   /// Patient-level opt-out from marketing communications (CRM campaigns).
   /// Default false (opted in) matches existing registration behavior —
   /// this only EXCLUDES a patient once explicitly set, it never implies
@@ -501,6 +505,7 @@ model Appointment {
   clinicalNotes ClinicalNote[]
   procedureLines ProcedureLine[]
   encounters Encounter[]
+  handoverNotes HandoverNote[]
 
   @@index([tenantId])
   @@index([tenantId, startTime])
@@ -2700,6 +2705,35 @@ model SterilizationLog {
   @@index([tenantId])
   @@index([tenantId, procedureLineId])
   @@index([tenantId, passed])
+}
+
+/// Nurse-dashboard redesign, Priority 2 — free-text staff-to-staff handover
+/// note (e.g. doctor leaving a note for the nurse about an anxious patient or
+/// an arriving lab case), distinct from ClinicalAlert: that model is a closed
+/// set of system-detected events (pain_spike, drug_interaction, …), this one
+/// is human-authored prose. Deliberately simple and append-only — editing a
+/// note would make “who said what” ambiguous after the fact, so a mistaken
+/// note gets acknowledged/dismissed, not rewritten.
+model HandoverNote {
+  id                    String    @id @default(cuid())
+  tenantId              String
+  authorStaffId         String?
+  body                  String
+  patientId             String?
+  appointmentId         String?
+  createdAt             DateTime  @default(now())
+  acknowledgedAt        DateTime?
+  acknowledgedByStaffId String?
+
+  tenant              Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  author              StaffMember? @relation(“HandoverNoteAuthor”, fields: [authorStaffId], references: [id], onDelete: SetNull)
+  acknowledgedByStaff StaffMember? @relation(“HandoverNoteAcknowledgedBy”, fields: [acknowledgedByStaffId], references: [id], onDelete: SetNull)
+  patient             Patient?     @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  appointment         Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, acknowledgedAt])
 }
 
 /// Module 6 spine grouping construct (Prompt “ProcedureBundle” — not the catalog model).

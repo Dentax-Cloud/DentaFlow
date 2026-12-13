@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { serializeDecimal } from "@/lib/utils/serialize";
 import { getActiveChairsideSessionsForUser } from "@/app/(dashboard)/features/clinical/chairside-actions";
 import { ResumeChairsideBanner } from "@/components/clinical/resume-chairside-banner";
+import { getTodayHandoverNotes } from "@/app/(dashboard)/features/dashboard/handover-notes-actions";
 import DoctorDashboardClient from "./doctor-dashboard-client";
 
 export default async function DoctorDashboardPage() {
@@ -105,6 +106,9 @@ export default async function DoctorDashboardPage() {
   const totalThisWeek = weeklyStats.reduce((sum, s) => sum + s._count.id, 0);
 
   const activeSessions = await getActiveChairsideSessionsForUser().catch(() => []);
+  // DOCTOR has clinical_assist.write per the permission matrix, same gate
+  // getTodayHandoverNotes() itself enforces — read-safe .catch() here too.
+  const handoverNotes = await getTodayHandoverNotes().catch(() => []);
   const resumeSessions = activeSessions.map((session) => ({
     id: session.id,
     patientId: session.patientId,
@@ -140,6 +144,7 @@ export default async function DoctorDashboardPage() {
       totalThisWeek={totalThisWeek}
       today={today.toISOString()}
       clinicTimezone={ctx.tenant.timezone ?? "Asia/Dubai"}
+      handoverNotes={handoverNotes}
     />
     </div>
   );

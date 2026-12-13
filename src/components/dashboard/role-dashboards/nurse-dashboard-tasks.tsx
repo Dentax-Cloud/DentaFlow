@@ -116,11 +116,18 @@ export function NurseDashboardTasks({ tasks }: { tasks: NurseTasks }) {
                 </p>
               </>
             )}
-            <Button size="sm" variant="outline" asChild className="mt-3">
-              <Link href="/clinical/chair-setup">
-                {tasks.sessionOpen ? "Chair setup" : "Open day"}
-              </Link>
-            </Button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" asChild>
+                <Link href="/clinical/chair-setup">
+                  {tasks.sessionOpen ? "Chair setup" : "Open day"}
+                </Link>
+              </Button>
+              {tasks.sessionOpen && (
+                <Button size="sm" variant="ghost" asChild>
+                  <Link href="/clinical/chair-prep">Tray checklist</Link>
+                </Button>
+              )}
+            </div>
           </CardContent>
         </Card>
 

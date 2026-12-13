@@ -26,10 +26,13 @@ import { updateAppointmentStatus } from "@/app/(dashboard)/features/appointments
 import { toast } from "sonner";
 import { StoreDashboardHome } from "@/components/dashboard/role-dashboards/role-dashboard-homes";
 import { NurseDashboardTasks } from "@/components/dashboard/role-dashboards/nurse-dashboard-tasks";
+import { NursePriorityAIWidget } from "@/components/dashboard/role-dashboards/nurse-priority-ai-widget";
+import { HandoverNotesPanel } from "@/components/dashboard/handover-notes-panel";
 import type {
   StoreDashboardStats,
   NurseDashboardTasks as NurseTasks,
 } from "@/app/(dashboard)/features/dashboard/queries";
+import type { HandoverNoteRow } from "@/app/(dashboard)/features/dashboard/handover-notes-actions";
 
 type KPIs = {
   todayAppointments: number;
@@ -77,6 +80,7 @@ export function DashboardClient({
   countryCode,
   plan,
   userRole,
+  handoverNotes,
 }: {
   kpis: KPIs;
   extras: Extras;
@@ -85,6 +89,7 @@ export function DashboardClient({
   plan: SubscriptionPlan;
   userRole: UserRole;
   staffMemberId: string | null;
+  handoverNotes?: HandoverNoteRow[];
 }) {
   const dashboardRole = normalizeDashboardRole(userRole);
   const isAdminView = dashboardRole === "ADMIN";
@@ -296,8 +301,13 @@ export function DashboardClient({
       )}
 
       {isNurseView && extras.nurseTasks && (
-        <NurseDashboardTasks tasks={extras.nurseTasks} />
+        <>
+          <NurseDashboardTasks tasks={extras.nurseTasks} />
+          <NursePriorityAIWidget tasks={extras.nurseTasks} plan={plan} />
+        </>
       )}
+
+      {isNurseView && <HandoverNotesPanel initialNotes={handoverNotes ?? []} />}
 
       {isNurseView && !extras.nurseTasks && (
         <div className="grid gap-4 md:grid-cols-3">

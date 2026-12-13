@@ -6,6 +6,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, ChevronRight, Plus } from "lucide-react";
 import { AppointmentDrawer } from "@/components/appointments/appointment-drawer";
+import { HandoverNotesPanel } from "@/components/dashboard/handover-notes-panel";
+import type { HandoverNoteRow } from "@/app/(dashboard)/features/dashboard/handover-notes-actions";
 
 type Appointment = {
   id: string;
@@ -56,6 +58,7 @@ export default function DoctorDashboardClient({
   totalThisWeek,
   today,
   clinicTimezone,
+  handoverNotes,
 }: {
   doctorName: string;
   role: UserRole;
@@ -64,6 +67,7 @@ export default function DoctorDashboardClient({
   totalThisWeek: number;
   today: string;
   clinicTimezone: string;
+  handoverNotes?: HandoverNoteRow[];
 }) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -124,6 +128,8 @@ export default function DoctorDashboardClient({
           )}
         </div>
       </div>
+
+      <HandoverNotesPanel initialNotes={handoverNotes ?? []} />
 
       {arrivedCount > 0 && (
         <div className="flex animate-pulse items-center gap-3 rounded-xl border border-yellow-300 bg-yellow-50 p-4">

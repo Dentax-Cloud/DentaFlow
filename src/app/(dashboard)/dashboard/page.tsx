@@ -17,6 +17,7 @@ import {
 } from "@/lib/tenant/onboarding";
 import { OnboardingChecklist } from "@/components/dashboard/onboarding-checklist";
 import { getActiveChairsideSessionsForUser } from "@/app/(dashboard)/features/clinical/chairside-actions";
+import { getTodayHandoverNotes } from "@/app/(dashboard)/features/dashboard/handover-notes-actions";
 import { ResumeChairsideBanner } from "@/components/clinical/resume-chairside-banner";
 import { hasPermission, PERMISSIONS } from "@/lib/rbac/permissions";
 import {
@@ -95,6 +96,14 @@ export default async function DashboardPage() {
       "Patient",
   }));
 
+  // Same gating + read-safe pattern as nurseTasks in getRoleDashboardExtras:
+  // only fetched for the role that actually renders it, and the action's own
+  // clinical_assist.write check (ADMIN/DOCTOR/NURSE) is a second line of
+  // defense — a .catch() degrades to an empty list rather than ever
+  // breaking the dashboard page.
+  const handoverNotes =
+    dashboardRole === "NURSE" ? await getTodayHandoverNotes().catch(() => []) : [];
+
   return (
     <div className="space-y-6">
       {resumeSessions.length > 0 && (
@@ -111,6 +120,7 @@ export default async function DashboardPage() {
         plan={ctx.tenant.subscriptionPlan}
         userRole={userRole}
         staffMemberId={staffMemberId}
+        handoverNotes={handoverNotes}
       />
     </div>
   );

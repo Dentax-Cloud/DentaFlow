@@ -46,4 +46,53 @@ describe("Nurse dashboard wiring", () => {
     // the nurse-tasks query must never be allowed to break the whole dashboard page
     expect(src).toContain("getNurseDashboardTasks(tenantId, todayStart, todayEnd).catch(");
   });
+
+  it("wires the handover-notes panel into both the Nurse and Doctor dashboards, gated and tenant-scoped", () => {
+    const nurseClientSrc = readFileSync(
+      resolve(__dirname, "../app/(dashboard)/dashboard/dashboard-client.tsx"),
+      "utf8",
+    );
+    const doctorClientSrc = readFileSync(
+      resolve(__dirname, "../app/(dashboard)/dashboard/doctor/doctor-dashboard-client.tsx"),
+      "utf8",
+    );
+    expect(nurseClientSrc).toContain("isNurseView && <HandoverNotesPanel");
+    expect(doctorClientSrc).toContain("<HandoverNotesPanel");
+
+    const actionsSrc = readFileSync(
+      resolve(__dirname, "../app/(dashboard)/features/dashboard/handover-notes-actions.ts"),
+      "utf8",
+    );
+    // every exported action must re-check the permission AND re-scope to
+    // tenantId itself — never trust the caller's dashboard gating alone.
+    expect(
+      (actionsSrc.match(/requirePermission\(PERMISSIONS\.clinical_assist\.write\)/g) ?? [])
+        .length,
+    ).toBe(3);
+    expect(
+      (actionsSrc.match(/tenantId: ctx\.tenantId/g) ?? []).length,
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  it("wires the AI 'what needs attention' widget in for the nurse view, gated server-side and PHI-free", () => {
+    const clientSrc = readFileSync(
+      resolve(__dirname, "../app/(dashboard)/dashboard/dashboard-client.tsx"),
+      "utf8",
+    );
+    expect(clientSrc).toContain("NursePriorityAIWidget");
+    expect(clientSrc).toContain("<NursePriorityAIWidget tasks={extras.nurseTasks} plan={plan} />");
+
+    const routeSrc = readFileSync(
+      resolve(__dirname, "../app/api/ai/nurse-priority-summary/route.ts"),
+      "utf8",
+    );
+    // least privilege enforced server-side, not just by which page has the
+    // button: a request without clinical_assist.write must be rejected
+    // regardless of what the client believes its own role to be.
+    expect(routeSrc).toContain("requirePermission(PERMISSIONS.clinical_assist.write)");
+    expect(routeSrc).toContain('canUseFeature(plan, "aiEnabled")');
+    // the payload to the AI provider must stay aggregated counts only —
+    // never patient names or allergy text.
+    expect(routeSrc).not.toMatch(/patientId|patientName|allergies/);
+  });
 });
