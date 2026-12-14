@@ -12,7 +12,7 @@ import {
 } from "./tenant-settings";
 import type { UserRole } from "@prisma/client";
 import { GateAssertionError } from "./errors";
-import type { GateSummary } from "./types";
+import type { GateSummary, GateReasons } from "./types";
 import { assertProcedureStartGatesFromSummary } from "./stage-transition-blockers";
 
 export { GateAssertionError } from "./errors";
@@ -179,6 +179,41 @@ export async function assertProcedureStartGatesAllowed(params: {
 }
 
 /**
+ * Companion to summarizeGatesFromRecords - identical inputs, but returns the
+ * evaluators' own human-readable reason strings (already computed for every
+ * non-cleared gate, previously thrown away at this layer) instead of the
+ * bare status. Deliberately a separate function rather than a field merged
+ * into summarizeGatesFromRecords's return, so the enforcement path
+ * (assertProcedureStartGatesFromSummary) and the existing exact-shape tests
+ * on summarizeGatesFromRecords/gateBundleToSummary are unaffected. Display
+ * only - never consulted for any gating decision.
+ */
+export function summarizeGateReasons(input: {
+  risk: Parameters<typeof evaluateRiskGate>[0];
+  consent: Parameters<typeof evaluateConsentGate>[0];
+  insurance: Parameters<typeof evaluateInsuranceGate>[0];
+  sterilizationLogs: Parameters<typeof evaluateSterilizationGates>[0];
+  preAuthOverridden?: boolean;
+  now?: Date;
+}): GateReasons {
+  const risk = evaluateRiskGate(input.risk ?? null);
+  const consent = evaluateConsentGate(input.consent ?? null);
+  const insurance = evaluateInsuranceGate(input.insurance ?? null, {
+    preAuthOverridden: input.preAuthOverridden,
+    now: input.now,
+  });
+  const sterilization = evaluateSterilizationGates(input.sterilizationLogs ?? []);
+  const sterilizationReason = sterilization.find((s) => !s.cleared)?.reason;
+
+  return {
+    risk: risk.cleared ? undefined : risk.reason,
+    consent: consent.cleared ? undefined : consent.reason,
+    insurance: insurance.cleared ? undefined : insurance.reason,
+    sterilization: sterilizationReason,
+  };
+}
+
+/**
  * Map an evaluateEncounterGates() result to GateSummary.
  * Prefer summarizeGatesFromRecords for page/read paths.
  */
@@ -209,12 +244,12 @@ export function gateBundleToSummary(
 export async function buildLiveGateSummary(
   tenantId: string,
   encounterId: string,
-): Promise<GateSummary> {
+): Promise<GateSummary & { reasons: GateReasons }> {
   const loaded = await loadGateBundleForEncounter(tenantId, encounterId);
-  if (!loaded) return { ...UNKNOWN_GATES };
+  if (!loaded) return { ...UNKNOWN_GATES, reasons: {} };
 
   const { encounter } = loaded;
-  return summarizeGatesFromRecords({
+  const gateInput = {
     risk: encounter.riskAssessments[0] ?? null,
     consent: encounter.consentRecords[0] ?? null,
     insurance: encounter.insuranceVerifications[0] ?? null,
@@ -223,7 +258,11 @@ export async function buildLiveGateSummary(
       latestLog: l.sterilizationLogs[0] ? { passed: l.sterilizationLogs[0].passed } : null,
     })),
     preAuthOverridden: encounter.preAuthOverridden,
-  });
+  };
+  return {
+    ...summarizeGatesFromRecords(gateInput),
+    reasons: summarizeGateReasons(gateInput),
+  };
 }
 
 export async function applyPreAuthOverride(params: {

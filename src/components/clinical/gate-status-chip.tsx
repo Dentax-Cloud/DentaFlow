@@ -38,10 +38,13 @@ function StatusIcon({ status }: { status: GateChipStatus }) {
 export function GateStatusChip({
   label,
   status,
+  reason,
   className,
 }: {
   label: string;
   status: GateChipStatus;
+  /** Shown as a small explanatory line under the badge, e.g. why it's blocked/pending. */
+  reason?: string;
   className?: string;
 }) {
   return (
@@ -57,6 +60,9 @@ export function GateStatusChip({
         <StatusIcon status={status} />
         <span>{status.toUpperCase()}</span>
       </div>
+      {reason && (status === "blocked" || status === "pending") && (
+        <div className="text-xs font-normal leading-snug opacity-80">{reason}</div>
+      )}
     </div>
   );
 }

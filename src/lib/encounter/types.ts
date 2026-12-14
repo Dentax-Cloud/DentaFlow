@@ -101,3 +101,17 @@ export type GateSummary = {
   insurance: "cleared" | "pending" | "blocked" | "unknown";
   sterilization: "cleared" | "pending" | "blocked" | "unknown";
 };
+
+/**
+ * Display-only "why" text for a non-cleared gate, keyed the same as
+ * GateSummary. Never used for any gating decision - computed separately from
+ * (and additively alongside) GateSummary so the enforcement path and its
+ * existing exact-shape tests are untouched. See gate-enforcement.ts's
+ * summarizeGateReasons / buildLiveGateSummary.
+ */
+export type GateReasons = {
+  risk?: string;
+  consent?: string;
+  insurance?: string;
+  sterilization?: string;
+};

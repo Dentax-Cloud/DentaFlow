@@ -64,7 +64,7 @@ import {
 import { GateAssertionError } from "@/lib/encounter/errors";
 import type { EncounterStatus, EncounterProcedureLineStatus, PlannedVsPerformed } from "@/lib/encounter/types";
 import type { InterruptOutcome } from "@/lib/encounter/state-machine";
-import type { GateSummary } from "@/lib/encounter/types";
+import type { GateSummary, GateReasons } from "@/lib/encounter/types";
 import { isNursePresenceStage } from "@/lib/encounter/types";
 import { getPatientChart } from "@/app/(dashboard)/features/clinical/actions";
 
@@ -210,6 +210,22 @@ export type SpineEncounterSerialized = {
   examCompletedAt: string | null;
   examinedByStaffId: string | null;
   examClinicalNoteId: string | null;
+  /**
+   * Read-only snapshot of the exam ClinicalNote once examCompletedAt is set.
+   * Null before completion, and (defensively) if the note row can't be found.
+   * Rendered back to the clinician on the Exam stage card — see spine-workspace-client.tsx.
+   */
+  examNote: {
+    chiefComplaint: string;
+    toothNumbers: string[];
+    extraoralFindings: string[];
+    intraoralFindings: string[];
+    radiographicFindings: string[];
+    provisionalDiagnosis: string;
+    differentialDiagnosis: string[];
+    recommendedInvestigations: string[];
+    aiGenerated: boolean;
+  } | null;
   preAuthOverridden: boolean;
   preAuthOverrideReason: string | null;
   patientAckPreAuthAt: string | null;
@@ -331,7 +347,7 @@ export type SpineBomLineSnippet = {
 
 export type SpineWorkspaceData = {
   encounter: SpineEncounterSerialized;
-  gates: GateSummary;
+  gates: GateSummary & { reasons: GateReasons };
   procedures: SpineCatalogSnippet[];
   inventoryItems: SpineInventorySnippet[];
   /** procedureCatalogId → BoM lines for prep checklist */
@@ -467,8 +483,40 @@ function serializeProcedureLine(line: {
   };
 }
 
+type ExamNoteRow = {
+  subjective: string | null;
+  toothNumbers: string[];
+  assessment: string | null;
+  examFindings: Prisma.JsonValue | null;
+  aiGenerated: boolean;
+} | null;
+
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+
+function serializeExamNote(noteRow: ExamNoteRow): SpineEncounterSerialized["examNote"] {
+  if (!noteRow) return null;
+  const findings =
+    noteRow.examFindings && typeof noteRow.examFindings === "object"
+      ? (noteRow.examFindings as Record<string, unknown>)
+      : {};
+  return {
+    chiefComplaint: noteRow.subjective ?? "",
+    toothNumbers: noteRow.toothNumbers ?? [],
+    extraoralFindings: asStringArray(findings.extraoral),
+    intraoralFindings: asStringArray(findings.intraoral),
+    radiographicFindings: asStringArray(findings.radiographic),
+    provisionalDiagnosis: noteRow.assessment ?? "",
+    differentialDiagnosis: asStringArray(findings.differentialDiagnosis),
+    recommendedInvestigations: asStringArray(findings.recommendedInvestigations),
+    aiGenerated: noteRow.aiGenerated === true,
+  };
+}
+
 function serializeEncounterWorkspace(
   row: Prisma.EncounterGetPayload<{ select: ReturnType<typeof encounterSelectForWorkspace> }>,
+  examNoteRow: ExamNoteRow = null,
 ): SpineEncounterSerialized {
   const invoice = row.billedInvoice
     ? serializeDecimal(row.billedInvoice as Record<string, unknown>)
@@ -490,6 +538,7 @@ function serializeEncounterWorkspace(
     examCompletedAt: toIso(row.examCompletedAt),
     examinedByStaffId: row.examinedByStaffId,
     examClinicalNoteId: row.examClinicalNoteId,
+    examNote: serializeExamNote(examNoteRow),
     preAuthOverridden: row.preAuthOverridden,
     preAuthOverrideReason: row.preAuthOverrideReason,
     patientAckPreAuthAt: toIso(row.patientAckPreAuthAt),
@@ -1342,6 +1391,7 @@ export async function loadSpineWorkspaceData(
     chartData,
     latestPerio,
     activePlan,
+    examNoteRow,
   ] = await Promise.all([
     buildLiveGateSummary(ctx.tenantId, encounterRow.id),
     db.procedureCatalog.findMany({
@@ -1410,6 +1460,23 @@ export async function loadSpineWorkspaceData(
             select: { id: true, title: true },
           })
           .catch(() => null),
+    // Exam ClinicalNote has no declared Prisma relation from Encounter (loose FK
+    // only) - fetched here, tenant-scoped, so the completed Exam stage can
+    // actually display what was recorded instead of a static placeholder line.
+    encounterRow.examClinicalNoteId
+      ? db.clinicalNote
+          .findFirst({
+            where: { id: encounterRow.examClinicalNoteId, tenantId: ctx.tenantId },
+            select: {
+              subjective: true,
+              toothNumbers: true,
+              assessment: true,
+              examFindings: true,
+              aiGenerated: true,
+            },
+          })
+          .catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   const { listProcedureBomByCatalogIds } = await import("@/lib/inventory/procedure-bom");
@@ -1457,7 +1524,7 @@ export async function loadSpineWorkspaceData(
   );
 
   return {
-    encounter: serializeEncounterWorkspace(encounterRow),
+    encounter: serializeEncounterWorkspace(encounterRow, examNoteRow),
     gates,
     procedures: procedures.map((p) => {
       const s = serializeDecimal(p as Record<string, unknown>);

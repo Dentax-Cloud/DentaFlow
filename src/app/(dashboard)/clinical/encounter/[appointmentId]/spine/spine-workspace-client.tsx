@@ -11,7 +11,7 @@ import {
   type InterruptOutcome,
 } from "@/lib/encounter/state-machine";
 import type { EncounterStatus, EncounterProcedureLineStatus } from "@/lib/encounter/types";
-import type { GateSummary } from "@/lib/encounter/types";
+import type { GateSummary, GateReasons } from "@/lib/encounter/types";
 import { resolveInsuranceDrawerLabel } from "@/lib/encounter/gates";
 import type {
   SpineCatalogSnippet,
@@ -198,7 +198,7 @@ export function SpineWorkspaceClient({
   const router = useRouter();
   const [hasMounted, setHasMounted] = useState(false);
   const [encounter, setEncounter] = useState<SpineEncounterSerialized>(initial.encounter);
-  const [gates, setGates] = useState<GateSummary>(initial.gates);
+  const [gates, setGates] = useState<GateSummary & { reasons: GateReasons }>(initial.gates);
   const [clinicalFindings, setClinicalFindings] = useState(initial.clinicalFindings);
   const [visitShareUrl, setVisitShareUrl] = useState<string | null>(null);
   const [cosignLine, setCosignLine] = useState<{
@@ -973,7 +973,79 @@ export function SpineWorkspaceClient({
           state={stageProgress("exam")}
         >
           {encounter.examCompletedAt ? (
-            <p className="text-sm text-muted-foreground">Exam recorded by clinical staff.</p>
+            encounter.examNote ? (
+              <dl className="space-y-3">
+                {encounter.examNote.aiGenerated && (
+                  <span className="inline-flex w-fit items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                    AI-assisted · clinician reviewed
+                  </span>
+                )}
+                <div>
+                  <dt className={labelCls}>Chief complaint</dt>
+                  <dd className="mt-1 whitespace-pre-wrap text-sm text-foreground">
+                    {encounter.examNote.chiefComplaint || "—"}
+                  </dd>
+                </div>
+                {encounter.examNote.toothNumbers.length > 0 && (
+                  <div>
+                    <dt className={labelCls}>Tooth number(s)</dt>
+                    <dd className="mt-1 text-sm text-foreground">
+                      {encounter.examNote.toothNumbers.join(", ")}
+                    </dd>
+                  </div>
+                )}
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <dt className={labelCls}>Extraoral</dt>
+                    <dd className="mt-1 text-sm text-foreground">
+                      {encounter.examNote.extraoralFindings.length > 0
+                        ? encounter.examNote.extraoralFindings.join("; ")
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className={labelCls}>Intraoral</dt>
+                    <dd className="mt-1 text-sm text-foreground">
+                      {encounter.examNote.intraoralFindings.length > 0
+                        ? encounter.examNote.intraoralFindings.join("; ")
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className={labelCls}>Radiographic</dt>
+                    <dd className="mt-1 text-sm text-foreground">
+                      {encounter.examNote.radiographicFindings.length > 0
+                        ? encounter.examNote.radiographicFindings.join("; ")
+                        : "—"}
+                    </dd>
+                  </div>
+                </div>
+                <div>
+                  <dt className={labelCls}>Provisional diagnosis</dt>
+                  <dd className="mt-1 whitespace-pre-wrap text-sm text-foreground">
+                    {encounter.examNote.provisionalDiagnosis || "—"}
+                  </dd>
+                </div>
+                {encounter.examNote.differentialDiagnosis.length > 0 && (
+                  <div>
+                    <dt className={labelCls}>Differential diagnosis</dt>
+                    <dd className="mt-1 text-sm text-foreground">
+                      {encounter.examNote.differentialDiagnosis.join("; ")}
+                    </dd>
+                  </div>
+                )}
+                {encounter.examNote.recommendedInvestigations.length > 0 && (
+                  <div>
+                    <dt className={labelCls}>Recommended investigations</dt>
+                    <dd className="mt-1 text-sm text-foreground">
+                      {encounter.examNote.recommendedInvestigations.join("; ")}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            ) : (
+              <p className="text-sm text-muted-foreground">Exam recorded by clinical staff.</p>
+            )
           ) : canWrite ? (
             <div className="space-y-4">
               <div className="space-y-2 rounded-md border border-dashed border-border p-3">
@@ -1142,6 +1214,7 @@ export function SpineWorkspaceClient({
       <div className="space-y-4">
         <EncounterGateSummary
           gates={gates}
+          reasons={gates.reasons}
           insuranceOverridden={encounter.preAuthOverridden}
           footer={
             encounter.preAuthOverridden ? (
@@ -1321,6 +1394,11 @@ export function SpineWorkspaceClient({
             {canWrite ? (
               <div className="space-y-2 sm:col-span-2">
                 <p className={labelCls}>Pre-auth override</p>
+                {gates.reasons?.insurance && (
+                  <p className="text-xs text-muted-foreground">
+                    Why insurance is blocked: {gates.reasons.insurance}
+                  </p>
+                )}
                 <input
                   className={field}
                   value={draft.overrideReason}
