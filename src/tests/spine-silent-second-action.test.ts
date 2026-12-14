@@ -147,7 +147,18 @@ describe("spine silent second-action (shared run helper)", () => {
     // capture - the button is now disabled on !write OR an empty name,
     // same "don't silently no-op, don't silently clear-on-empty" shape as
     // the Risk gate's isValidAsaClass(draft.asaClass) guard.
-    expect(around("grantSpineConsent({")).toContain(
+    //
+    // Scoped via enclosingJsxElement rather than around()'s fixed-width
+    // window: the button also carries a `title` tooltip attribute, which
+    // pushed the distance between `disabled=` and `grantSpineConsent({`
+    // past around()'s 400-char lookback and silently dropped the start of
+    // the disabled-attribute text from the captured window - exactly the
+    // failure mode enclosingJsxElement exists to avoid (see its doc-comment
+    // above).
+    const consentButtonIndex = clientSource.lastIndexOf("grantSpineConsent({");
+    expect(consentButtonIndex).toBeGreaterThan(-1);
+    const consentButton = enclosingJsxElement(clientSource, "button", consentButtonIndex);
+    expect(consentButton).toContain(
       "disabled={!write || !draft.consentAttestedName.trim()}",
     );
     expect(clientSource).toMatch(

@@ -71,6 +71,8 @@ import { SpineStageCard } from "./spine-stage-card";
 import { SpineClinicalFindings } from "./spine-clinical-findings";
 import { SpineBillingDrawer, type SpinePendingPriceRow } from "./spine-billing-drawer";
 import { SpineToolOverlay } from "./spine-tool-overlay";
+import { CatalogCombobox } from "@/components/clinical/catalog-combobox";
+import { ToothPicker } from "@/components/clinical/tooth-picker";
 import { insuranceDraftFromVerification } from "@/lib/encounter/insurance-draft";
 import { useSpineMutation } from "./use-spine-mutation";
 import { ADD_LINE_DEDUP_WINDOW_MS, findActiveDuplicateAddLine } from "@/lib/encounter/add-line-dedup";
@@ -107,7 +109,7 @@ type DraftState = {
   ackAllergyConflict: boolean;
   recallMonths: string;
   chiefComplaint: string;
-  toothNumbersInput: string;
+  examToothNumbers: string[];
   extraoralFindings: string[];
   intraoralFindings: string[];
   radiographicFindings: string[];
@@ -144,7 +146,7 @@ const EMPTY_DRAFT: DraftState = {
   ackAllergyConflict: false,
   recallMonths: "6",
   chiefComplaint: "",
-  toothNumbersInput: "",
+  examToothNumbers: [],
   extraoralFindings: [],
   intraoralFindings: [],
   radiographicFindings: [],
@@ -264,6 +266,14 @@ export function SpineWorkspaceClient({
       if (typeof window !== "undefined" && window.matchMedia("(max-width: 1279px)").matches) {
         setDrawerOpen(false);
       }
+      // Tablet-width chairside devices: start with the stage nav collapsed too,
+      // so the encounter panels get full width on first load instead of
+      // losing ~13rem to a rail the user has to collapse manually every
+      // time (encounter-spine-architectural-review-2026-12-14.md gap #6).
+      // The manual toggle still works afterward either way.
+      if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
+        setNavCollapsed(true);
+      }
     } catch {
       // ignore
     }
@@ -330,19 +340,12 @@ export function SpineWorkspaceClient({
     { label: string; usageCount: number }[]
   >([]);
 
-  function parseToothNumbers(raw: string): string[] {
-    return raw
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
-  }
-
   async function handleDraftExamFindings() {
     if (!draft.examRawNotes.trim() || examDrafting) return;
     setExamDrafting(true);
     setExamDraftError(null);
     try {
-      const toothNumbers = parseToothNumbers(draft.toothNumbersInput);
+      const toothNumbers = draft.examToothNumbers;
       const result = await draftExamFindingsFromNotes({
         rawNotes: draft.examRawNotes,
         toothNumbers: toothNumbers.length ? toothNumbers : undefined,
@@ -657,24 +660,22 @@ export function SpineWorkspaceClient({
             </option>
           ))}
         </select>
-        <select
-          className={field}
-          value={draft.materialItemId}
-          onChange={(e) => applyMaterialItemSelection(e.target.value)}
-          disabled={pending}
-        >
-          <option value="">Select material…</option>
-          {inventoryItems
+        <CatalogCombobox
+          placeholder="Search materials by name or ref…"
+          options={inventoryItems
             .filter((i) => canWrite || i.defaultTier === "consumable")
-            .map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.name}
-              {selectedBomLines.some((b) => b.inventoryItemId === i.id)
-                ? ""
-                : " · ad-hoc"}
-            </option>
-          ))}
-        </select>
+            .map((i) => ({
+              id: i.id,
+              code: i.itemRef,
+              name: i.name,
+              hint: selectedBomLines.some((b) => b.inventoryItemId === i.id)
+                ? null
+                : "ad-hoc",
+            }))}
+          value={draft.materialItemId}
+          onChange={applyMaterialItemSelection}
+          disabled={pending}
+        />
         {selectedInventoryItem ? (
           <p className="text-xs text-muted-foreground">
             Tier: {draft.materialTier}
@@ -997,7 +998,7 @@ export function SpineWorkspaceClient({
                     </dd>
                   </div>
                 )}
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
                     <dt className={labelCls}>Extraoral</dt>
                     <dd className="mt-1 text-sm text-foreground">
@@ -1088,20 +1089,17 @@ export function SpineWorkspaceClient({
                     disabled={pending}
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 sm:col-span-2">
                   <label className={labelCls}>Tooth number(s)</label>
-                  <input
-                    type="text"
-                    className={field}
-                    placeholder="e.g. 46, 47"
-                    value={draft.toothNumbersInput}
-                    onChange={(e) => patchDraft({ toothNumbersInput: e.target.value })}
+                  <ToothPicker
+                    value={draft.examToothNumbers}
+                    onChange={(teeth) => patchDraft({ examToothNumbers: teeth })}
                     disabled={pending}
                   />
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <FindingListEditor
                   label="Extraoral examination"
                   items={draft.extraoralFindings}
@@ -1181,7 +1179,7 @@ export function SpineWorkspaceClient({
                       completeSpineExam({
                         encounterId: encounter.id,
                         chiefComplaint: draft.chiefComplaint,
-                        toothNumbers: parseToothNumbers(draft.toothNumbersInput),
+                        toothNumbers: draft.examToothNumbers,
                         extraoralFindings: draft.extraoralFindings,
                         intraoralFindings: draft.intraoralFindings,
                         radiographicFindings: draft.radiographicFindings,
@@ -1341,7 +1339,7 @@ export function SpineWorkspaceClient({
             {canWriteInsurance ? (
               <div className="space-y-2 sm:col-span-2">
                 <p className={labelCls}>Insurance verification</p>
-                <div className="grid gap-2 sm:grid-cols-4">
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <label className={labelCls} htmlFor="elig">
                       Eligibility
@@ -1529,23 +1527,22 @@ export function SpineWorkspaceClient({
                 <label className={labelCls} htmlFor="proc">
                   Add procedure
                 </label>
-                <select
+                <CatalogCombobox
                   id="proc"
-                  className={field}
+                  placeholder="Search by code or name…"
+                  options={procedures.map((p) => ({
+                    id: p.id,
+                    code: p.code,
+                    name: p.name,
+                    category: p.category,
+                  }))}
                   value={draft.catalogId}
-                  onChange={(e) => {
-                    patchDraft({ catalogId: e.target.value });
+                  onChange={(id) => {
+                    patchDraft({ catalogId: id });
                     setPreCheckOk(true);
                   }}
                   disabled={pending}
-                >
-                  <option value="">Select procedure…</option>
-                  {procedures.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.code} — {p.name}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
               <button
                 type="button"
