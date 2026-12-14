@@ -9,6 +9,7 @@ import { hasPermission, PERMISSIONS } from "@/lib/rbac/permissions";
 import { db } from "@/lib/db";
 import { serializeDecimal } from "@/lib/utils/serialize";
 import { isEncounterSpineEnabled } from "@/lib/encounter/feature-flag";
+import type { PerioMeasurement } from "@/lib/clinical/types";
 import {
   createEncounterFromAppointment,
   transitionEncounterStatus,
@@ -317,6 +318,19 @@ export type SpineClinicalFindingsData = {
     bleedingSites: number | null;
   } | null;
   perioMeasurements: unknown[];
+  /** Full chart history (not just the latest), so the spine's Perio tool
+   * overlay can host the same New/History/Compare experience as the full
+   * /clinical/perio page instead of a read-only snapshot - see
+   * odontogram-perio-tool-overlay-ux-review-2026-12-14.md. */
+  perioChartHistory: Array<{
+    id: string;
+    chartDate: string;
+    perioStage: string | null;
+    perioGrade: string | null;
+    bopPercent: number | null;
+    notes: string | null;
+    measurements: PerioMeasurement[];
+  }>;
   radiographs: Array<{
     id: string;
     url: string;
@@ -373,6 +387,12 @@ export type SpineWorkspaceData = {
     medications: string[];
   };
   painScoreThreshold: number;
+  /** For the Odontogram/Perio tool-overlay inline editors - display only
+   * ("recorded by X" / "Examiner: X"); every write path re-resolves the
+   * actual actor server-side (getStaffActor/ctx.staffMember), same as
+   * every other mutation in this file, so this is never trusted for auth. */
+  currentStaffId: string | null;
+  currentStaffName: string;
 };
 
 function serializeProcedureLine(line: {
@@ -1409,7 +1429,7 @@ export async function loadSpineWorkspaceData(
     settingsRow,
     clinicalImages,
     chartData,
-    latestPerio,
+    perioHistory,
     activePlan,
     examNoteRow,
   ] = await Promise.all([
@@ -1451,12 +1471,21 @@ export async function loadSpineWorkspaceData(
     // Read-only clinical findings for Phase 2b cockpit (no write paths).
     getPatientChart(patientId).catch(() => ({})),
     db.perioChart
-      .findFirst({
+      .findMany({
         where: { tenantId: ctx.tenantId, patientId },
         orderBy: { chartDate: "desc" },
-        select: { chartDate: true, measurements: true },
+        take: 24,
+        select: {
+          id: true,
+          chartDate: true,
+          perioStage: true,
+          perioGrade: true,
+          bopPercent: true,
+          notes: true,
+          measurements: true,
+        },
       })
-      .catch(() => null),
+      .catch(() => []),
     encounterRow.treatmentPlanId
       ? db.treatmentPlan
           .findFirst({
@@ -1535,6 +1564,7 @@ export async function loadSpineWorkspaceData(
   const radiographs = media.filter((m) => m.type !== "PHOTO").slice(0, 12);
   const photos = media.filter((m) => m.type === "PHOTO").slice(0, 12);
 
+  const latestPerio = perioHistory[0] ?? null;
   const perioMeasurements = Array.isArray(latestPerio?.measurements)
     ? (latestPerio!.measurements as unknown[])
     : [];
@@ -1589,6 +1619,15 @@ export async function loadSpineWorkspaceData(
       chartData: chartData as SpineClinicalFindingsData["chartData"],
       perioSummary,
       perioMeasurements,
+      perioChartHistory: perioHistory.map((c) => ({
+        id: c.id,
+        chartDate: c.chartDate.toISOString(),
+        perioStage: c.perioStage,
+        perioGrade: c.perioGrade,
+        bopPercent: c.bopPercent,
+        notes: c.notes,
+        measurements: c.measurements as PerioMeasurement[],
+      })),
       radiographs,
       photos,
       treatmentPlan: activePlan
@@ -1605,6 +1644,10 @@ export async function loadSpineWorkspaceData(
       medications: appointment.patient.medications ?? [],
     },
     painScoreThreshold: spineSettings.painScoreThreshold,
+    currentStaffId: ctx.staffMember?.id ?? null,
+    currentStaffName: ctx.staffMember
+      ? `${ctx.staffMember.firstName ?? ""} ${ctx.staffMember.lastName ?? ""}`.trim()
+      : "Provider",
   };
 }
 

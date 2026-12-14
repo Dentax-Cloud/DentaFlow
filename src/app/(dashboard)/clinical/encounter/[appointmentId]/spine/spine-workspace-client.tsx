@@ -60,7 +60,6 @@ import { ImageGallery } from "@/components/clinical/image-gallery";
 import { buildSpineBillingPreview } from "@/lib/encounter/billing-preview";
 import { lotExpiryWarning, type InventoryLotSuggestion } from "@/lib/inventory/lots";
 import type { ToothChartData } from "@/lib/clinical/chart-types";
-import type { PerioMeasurement } from "@/lib/clinical/types";
 import {
   SpineStageNav,
   statusToNavStage,
@@ -2213,7 +2212,11 @@ export function SpineWorkspaceClient({
         patientId={initial.patient.id}
         appointmentId={appointmentId}
         treatmentPlan={findings?.treatmentPlan ?? null}
-        perioMeasurements={(findings?.perioMeasurements ?? []) as PerioMeasurement[]}
+        canEditChart={write}
+        providerName={initial.currentStaffName}
+        perioChartHistory={findings?.perioChartHistory ?? []}
+        currentStaffId={initial.currentStaffId}
+        currentStaffName={initial.currentStaffName}
         canMarkPatientShareable={canWrite}
         onTogglePatientShareable={
           canWrite

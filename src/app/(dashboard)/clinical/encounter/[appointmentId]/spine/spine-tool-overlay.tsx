@@ -10,13 +10,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Odontogram } from "@/components/clinical/dental-chart";
-import { PerioChartGrid } from "@/components/clinical/perio-chart-grid";
+import { OdontogramInlineEditor } from "@/components/clinical/odontogram-inline-editor";
+import { PerioPageClient } from "@/app/(dashboard)/clinical/perio/perio-client";
+import type { PerioChartRecord } from "@/components/clinical/perio-chart-history";
 import { ImageGallery, type ImageRecord } from "@/components/clinical/image-gallery";
 import { ImageUploadForm } from "@/components/clinical/image-upload-form";
 import { Button } from "@/components/ui/button";
 import type { ToothChartData } from "@/lib/clinical/chart-types";
-import type { PerioMeasurement } from "@/lib/clinical/types";
 import type { SpineToolId } from "./spine-stage-nav";
 
 type MediaItem = {
@@ -74,7 +74,11 @@ export function SpineToolOverlay({
   patientId,
   appointmentId,
   treatmentPlan,
-  perioMeasurements,
+  canEditChart = false,
+  providerName,
+  perioChartHistory = [],
+  currentStaffId,
+  currentStaffName,
   canMarkPatientShareable = false,
   onTogglePatientShareable,
 }: {
@@ -89,7 +93,14 @@ export function SpineToolOverlay({
   patientId?: string;
   appointmentId?: string;
   treatmentPlan?: { id: string; title: string } | null;
-  perioMeasurements?: PerioMeasurement[];
+  /** Gates real inline editing (odontogram conditions, a new perio chart) -
+   * same clinical_chart.write permission the rest of the spine's `write`
+   * flag already uses. Read access (viewing) never depends on this. */
+  canEditChart?: boolean;
+  providerName?: string | null;
+  perioChartHistory?: PerioChartRecord[];
+  currentStaffId?: string | null;
+  currentStaffName?: string;
   canMarkPatientShareable?: boolean;
   onTogglePatientShareable?: (imageId: string, patientShareable: boolean) => void;
 }) {
@@ -109,9 +120,11 @@ export function SpineToolOverlay({
     >
       <DialogContent
         className={
-          activeTool === "odontogram" || activeTool === "perio"
-            ? "max-h-[90vh] max-w-4xl overflow-y-auto"
-            : "max-h-[90vh] max-w-3xl overflow-y-auto"
+          activeTool === "odontogram"
+            ? "max-h-[90vh] max-w-6xl overflow-y-auto"
+            : activeTool === "perio"
+              ? "max-h-[90vh] max-w-5xl overflow-y-auto"
+              : "max-h-[90vh] max-w-3xl overflow-y-auto"
         }
       >
         <DialogHeader>
@@ -124,55 +137,52 @@ export function SpineToolOverlay({
           </DialogDescription>
         </DialogHeader>
 
-        {activeTool === "odontogram" && (
+        {activeTool === "odontogram" && patientId && (
           <div className="space-y-3">
-            <Odontogram
-              data={chartData}
-              notation="FDI"
-              selectedTooth={focusTooth}
-              disabled
-              onToothClick={() => {}}
+            <OdontogramInlineEditor
+              patientId={patientId}
+              appointmentId={appointmentId}
+              initialChartData={chartData}
+              readOnly={!canEditChart}
+              providerName={providerName}
+              focusTooth={focusTooth}
+              onChanged={() => router.refresh()}
             />
             {returnQs ? (
               <Link
                 href={`/clinical?${returnQs}`}
                 className="inline-flex min-h-10 items-center text-sm font-medium text-teal-800 hover:underline"
               >
-                Expand full view
+                Open full chart view
               </Link>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              Opens the classic odontogram with full charting. Use Back to
-              encounter to return to this visit.
+              Findings recorded here are saved immediately to the patient&apos;s
+              chart. Open the full chart view for AI treatment suggestions,
+              SOAP notes, or chart history.
             </p>
           </div>
         )}
 
-        {activeTool === "perio" && (
+        {activeTool === "perio" && patientId && (
           <div className="space-y-3">
-            {perioMeasurements && perioMeasurements.length > 0 ? (
-              <PerioChartGrid
-                initialMeasurements={perioMeasurements}
-                readOnly
-              />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Periodontal measurements are not loaded in this overlay. Open the
-                full perio chart to review or update charting.
-              </p>
-            )}
+            <PerioPageClient
+              embedded
+              canWriteClinical={canEditChart}
+              patients={[]}
+              selectedPatientId={patientId}
+              chartHistory={perioChartHistory}
+              currentStaffId={currentStaffId ?? null}
+              currentStaffName={currentStaffName ?? "Provider"}
+            />
             {returnQs ? (
               <Link
                 href={`/clinical/perio?${returnQs}`}
                 className="inline-flex min-h-10 items-center text-sm font-medium text-teal-800 hover:underline"
               >
-                Expand full view
+                Open full perio view
               </Link>
             ) : null}
-            <p className="text-xs text-muted-foreground">
-              Opens the classic perio chart. Use Back to encounter to return to
-              this visit.
-            </p>
           </div>
         )}
 
