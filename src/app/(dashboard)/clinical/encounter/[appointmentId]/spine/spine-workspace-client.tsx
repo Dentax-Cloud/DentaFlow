@@ -80,6 +80,7 @@ import {
   asaClassOptionLabel,
   isValidAsaClass,
 } from "@/lib/encounter/asa-class";
+import { CURRENT_CONSENT_DOCUMENT } from "@/lib/encounter/consent-document";
 import { SpineStatusTransitions } from "./spine-status-transitions";
 
 type DraftState = {
@@ -116,6 +117,7 @@ type DraftState = {
   examRawNotes: string;
   examAiGenerated: boolean;
   examAiReviewConfirmed: boolean;
+  consentAttestedName: string;
 };
 
 const EMPTY_DRAFT: DraftState = {
@@ -152,6 +154,7 @@ const EMPTY_DRAFT: DraftState = {
   examRawNotes: "",
   examAiGenerated: false,
   examAiReviewConfirmed: false,
+  consentAttestedName: "",
 };
 
 function draftKey(encounterId: string) {
@@ -1276,19 +1279,61 @@ export function SpineWorkspaceClient({
 
                 <div className="space-y-2">
                   <p className={labelCls}>Consent</p>
-                  <button
-                    type="button"
-                    className={btnPrimary}
-                    disabled={!write}
-                    onClick={() =>
-                      run(
-                        () => grantSpineConsent({ encounterId: encounter.id }),
-                        "Consent granted",
-                      )
-                    }
-                  >
-                    Grant clinical consent
-                  </button>
+                  {encounter.consentRecords[0] ? (
+                    <div className="rounded-md border border-border bg-muted p-3 text-sm text-foreground">
+                      <p>
+                        Recorded{encounter.consentRecords[0].attestedName
+                          ? ` — attested by ${encounter.consentRecords[0].attestedName}`
+                          : ""}
+                        {" "}
+                        {formatTime(encounter.consentRecords[0].grantedAt, hasMounted)}
+                      </p>
+                      {encounter.consentRecords[0].documentVersion != null && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Consent document v{encounter.consentRecords[0].documentVersion}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2 rounded-md border border-dashed border-border p-3">
+                      <p className="text-xs text-muted-foreground">
+                        v{CURRENT_CONSENT_DOCUMENT.version}: &ldquo;{CURRENT_CONSENT_DOCUMENT.text}&rdquo;
+                      </p>
+                      <label className={labelCls} htmlFor="consent-attested-name">
+                        Patient&apos;s full name (as stated to clinical staff)
+                      </label>
+                      <input
+                        id="consent-attested-name"
+                        className={field}
+                        value={draft.consentAttestedName}
+                        onChange={(e) => patchDraft({ consentAttestedName: e.target.value })}
+                        placeholder="Full name"
+                        disabled={pending}
+                      />
+                      <button
+                        type="button"
+                        className={btnPrimary}
+                        disabled={!write || !draft.consentAttestedName.trim()}
+                        title={
+                          draft.consentAttestedName.trim()
+                            ? undefined
+                            : "Enter the patient's full name before recording consent"
+                        }
+                        onClick={() =>
+                          run(
+                            () =>
+                              grantSpineConsent({
+                                encounterId: encounter.id,
+                                attestedName: draft.consentAttestedName,
+                              }),
+                            "Consent recorded",
+                          )
+                        }
+                      >
+                        Record consent
+                      </button>
+                    </div>
+                  )}
                 </div>
               </>
             ) : null}

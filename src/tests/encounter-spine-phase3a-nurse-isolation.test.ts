@@ -266,7 +266,7 @@ describe("Phase 3a nurse — action-level permission isolation", () => {
   }, ACTION_MS);
 
   it("denies grantSpineConsent for NURSE", async () => {
-    await expectForbidden(() => grantSpineConsent({ encounterId: "enc_test" }));
+    await expectForbidden(() => grantSpineConsent({ encounterId: "enc_test", attestedName: "Jane Patient" }));
     expect(mockCreateConsent).not.toHaveBeenCalled();
   }, ACTION_MS);
 
@@ -313,7 +313,7 @@ describe("Phase 3a nurse — action-level permission isolation", () => {
       ok: true,
       data: { asaClass: "II" },
     });
-    await expect(grantSpineConsent({ encounterId: "enc_test" })).resolves.toMatchObject({
+    await expect(grantSpineConsent({ encounterId: "enc_test", attestedName: "Jane Patient" })).resolves.toMatchObject({
       ok: true,
       data: { id: "consent_1" },
     });
@@ -366,7 +366,7 @@ describe("Phase 3a nurse — action-level permission isolation", () => {
       ok: true,
       data: { asaClass: "II" },
     });
-    await expect(grantSpineConsent({ encounterId: "enc_test" })).resolves.toMatchObject({
+    await expect(grantSpineConsent({ encounterId: "enc_test", attestedName: "Jane Patient" })).resolves.toMatchObject({
       ok: true,
       data: { id: "consent_1" },
     });

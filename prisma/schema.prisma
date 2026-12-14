@@ -2826,6 +2826,20 @@ model ConsentRecord {
   purpose         String    @default("clinical")
   grantedAt       DateTime  @default(now())
   revokedAt       DateTime?
+  /// Which revision of the consent document text was shown when this was
+  /// granted. Bumped whenever the tenant-facing wording changes; defaults to
+  /// 1 for the generic placeholder shipped 2026-12-14 (see
+  /// lib/encounter/consent-document.ts). Null on any pre-existing row.
+  documentVersion Int?
+  /// Exact consent text shown to/agreed by the patient at grant time,
+  /// snapshotted so a later wording change never rewrites what an existing
+  /// record actually attested to. Null on any pre-existing row.
+  documentText    String?
+  /// Patient's full name as stated to clinical staff at the time of
+  /// granting - an in-clinic attestation captured by staff, not a
+  /// cryptographic or biometric signature. Null on any pre-existing row
+  /// (granted before this capture existed) and on revoked/marketing rows.
+  attestedName    String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

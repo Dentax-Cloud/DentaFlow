@@ -131,7 +131,7 @@ describe("spine silent second-action (shared run helper)", () => {
     expect(clientSource).toContain("const write = canWrite && !closed && !pending");
     expect(clientSource).toMatch(/useSpineMutation\(/);
     expect(clientSource).not.toMatch(/\buseTransition\b/);
-    expect(clientSource).toContain("Grant clinical consent");
+    expect(clientSource).toContain("Record consent");
     expect(clientSource).toContain("Add line");
     expect(clientSource).toContain("<SpineStatusTransitions");
     expect(transitionsSource).toContain("→ {statusLabel(to)}");
@@ -143,7 +143,13 @@ describe("spine silent second-action (shared run helper)", () => {
       return clientSource.slice(Math.max(0, at - 400), at + 80);
     };
 
-    expect(around("grantSpineConsent({")).toContain("disabled={!write}");
+    // Module 6 Gate #2 rebuild (2026-12-14) added a required attestedName
+    // capture - the button is now disabled on !write OR an empty name,
+    // same "don't silently no-op, don't silently clear-on-empty" shape as
+    // the Risk gate's isValidAsaClass(draft.asaClass) guard.
+    expect(around("grantSpineConsent({")).toContain(
+      "disabled={!write || !draft.consentAttestedName.trim()}",
+    );
     expect(clientSource).toMatch(
       /disabled=\{\s*!write \|\|[\s\S]{0,400}addLineCooldownCatalogId[\s\S]{0,400}addSpineProcedureLine\(/,
     );

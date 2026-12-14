@@ -299,7 +299,7 @@ describe("front-office insurance — action-level permission isolation", () => {
       // insurance.write did not broaden receptionist access to consent either.
       let caught: unknown;
       try {
-        await grantSpineConsent({ encounterId: "enc_test" });
+        await grantSpineConsent({ encounterId: "enc_test", attestedName: "Jane Patient" });
       } catch (e) {
         caught = e;
       }

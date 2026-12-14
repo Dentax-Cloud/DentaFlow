@@ -243,6 +243,8 @@ export type SpineEncounterSerialized = {
     purpose: string;
     grantedAt: string;
     revokedAt: string | null;
+    documentVersion: number | null;
+    attestedName: string | null;
   }>;
   insuranceVerifications: Array<{
     id: string;
@@ -556,6 +558,8 @@ function serializeEncounterWorkspace(
       purpose: c.purpose,
       grantedAt: toIso(c.grantedAt)!,
       revokedAt: toIso(c.revokedAt),
+      documentVersion: c.documentVersion ?? null,
+      attestedName: c.attestedName ?? null,
     })),
     insuranceVerifications: row.insuranceVerifications.map((v) => {
       const s = serializeDecimal(v as Record<string, unknown>);
@@ -861,6 +865,8 @@ export async function clearSpineRisk(input: {
 
 export async function grantSpineConsent(input: {
   encounterId: string;
+  /** Patient's full name as stated to clinical staff - required, see below. */
+  attestedName: string;
 }): Promise<SpineActionResult<{ id: string }>> {
   const ctx = await requireSpineWrite();
   const owned = await assertEncounterOwned(ctx.tenantId, input.encounterId);
@@ -868,6 +874,16 @@ export async function grantSpineConsent(input: {
   return withSpineExpectedFailureCatch(async () => {
     const { assertRiskClearedForEncounter } = await import("@/lib/encounter/gate-enforcement");
     await assertRiskClearedForEncounter(ctx.tenantId, input.encounterId);
+
+    // Same bug class as the Risk gate's old "accepts empty value and still
+    // clears" (item #47, now fixed) - validate server-side, don't trust the
+    // client's disabled-button state alone.
+    const attestedName = input.attestedName.trim();
+    if (!attestedName) {
+      throw new GateAssertionError(
+        "Patient's full name is required to record clinical consent.",
+      );
+    }
 
     const active = await db.consentRecord.findFirst({
       where: {
@@ -883,12 +899,16 @@ export async function grantSpineConsent(input: {
       return { id: active.id };
     }
 
+    const { CURRENT_CONSENT_DOCUMENT } = await import("@/lib/encounter/consent-document");
     const record = await createConsentRecordAudited(
       {
         tenant: { connect: { id: ctx.tenantId } },
         encounter: { connect: { id: input.encounterId } },
         purpose: "clinical",
         grantedAt: new Date(),
+        documentVersion: CURRENT_CONSENT_DOCUMENT.version,
+        documentText: CURRENT_CONSENT_DOCUMENT.text,
+        attestedName,
       },
       { tenantId: ctx.tenantId, userId: ctx.staffMember?.id },
     );
