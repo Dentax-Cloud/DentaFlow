@@ -2,6 +2,7 @@ export const runtime = "nodejs";
 
 import { notFound } from "next/navigation";
 import { loadVisitSharePayload } from "@/lib/encounter/visit-share";
+import { ConsentSignForm } from "@/app/visit/[token]/consent-sign-form";
 
 function money(symbol: string, amount: number): string {
   return `${symbol} ${amount.toFixed(2)}`;
@@ -64,6 +65,15 @@ export default async function PublicVisitPage({
               </li>
             ))}
           </ul>
+          {payload.consentDocument && (
+            <div className="mt-4 border-t pt-4">
+              <ConsentSignForm
+                token={token}
+                documentVersion={payload.consentDocument.version}
+                documentText={payload.consentDocument.text}
+              />
+            </div>
+          )}
         </div>
 
         <div className="mb-4 rounded-xl border bg-white p-6">

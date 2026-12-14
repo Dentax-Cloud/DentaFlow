@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { serializeDecimal } from "@/lib/utils/serialize";
 import { isEncounterSpineEnabled } from "@/lib/encounter/feature-flag";
 import { buildSpineBillingPreview } from "@/lib/encounter/billing-preview";
+import { CURRENT_CONSENT_DOCUMENT } from "@/lib/encounter/consent-document";
 import {
   consentItemsForVisitDisplay,
   filterPatientFacingShareablePhotos,
@@ -24,6 +25,9 @@ export type VisitSharePayload = {
   };
   expiresOn: string;
   consentItems: ConsentItemDisplay[];
+  /** Current document text/version for the sign-consent form - null once
+   * clinical consent is already granted (nothing left to sign here). */
+  consentDocument: { version: number; text: string } | null;
   estimate: SpineBillingPreview;
   photos: Array<{
     id: string;
@@ -210,6 +214,7 @@ export async function loadVisitSharePayload(
     },
     expiresOn: share.expiresAt.toISOString().slice(0, 10),
     consentItems: consentItemsForVisitDisplay(encounter.consentRecords),
+    consentDocument: hasClinicalConsent ? null : { ...CURRENT_CONSENT_DOCUMENT },
     estimate,
     photos,
   };

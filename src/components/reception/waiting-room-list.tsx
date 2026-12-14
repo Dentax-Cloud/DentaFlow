@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, FileSignature } from "lucide-react";
 import { InsuranceVerificationForm } from "@/components/reception/insurance-verification-form";
+import { ConsentSigningPanel } from "@/components/reception/consent-signing-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,19 +16,23 @@ export type WaitingRoomPatient = {
   patientIdLabel: string;
   chairName: string | null;
   hasInsuranceVerification: boolean;
+  hasConsent: boolean;
 };
 
 export function WaitingRoomList({
   patients,
   spineEnabled,
   canVerifyInsurance,
+  canStartConsent,
 }: {
   patients: WaitingRoomPatient[];
   spineEnabled: boolean;
   canVerifyInsurance: boolean;
+  canStartConsent: boolean;
 }) {
   const router = useRouter();
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [consentingId, setConsentingId] = useState<string | null>(null);
 
   return (
     <Card>
@@ -63,6 +68,11 @@ export function WaitingRoomList({
                       Insurance verified
                     </Badge>
                   ) : null}
+                  {spineEnabled && apt.hasConsent ? (
+                    <Badge variant="outline" className="border-emerald-300 text-emerald-800">
+                      Consent signed
+                    </Badge>
+                  ) : null}
                   <div className="flex flex-wrap justify-end gap-2">
                     {spineEnabled && canVerifyInsurance && !apt.hasInsuranceVerification ? (
                       <Button
@@ -74,6 +84,18 @@ export function WaitingRoomList({
                       >
                         <ShieldCheck className="mr-1 h-4 w-4" />
                         Verify insurance
+                      </Button>
+                    ) : null}
+                    {spineEnabled && canStartConsent && !apt.hasConsent ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() =>
+                          setConsentingId((id) => (id === apt.id ? null : apt.id))
+                        }
+                      >
+                        <FileSignature className="mr-1 h-4 w-4" />
+                        Start consent
                       </Button>
                     ) : null}
                     <Button size="sm" variant="outline" asChild>
@@ -90,6 +112,18 @@ export function WaitingRoomList({
                     compact
                     onComplete={() => {
                       setVerifyingId(null);
+                      router.refresh();
+                    }}
+                  />
+                </div>
+              ) : null}
+              {consentingId === apt.id && spineEnabled && canStartConsent ? (
+                <div className="mt-3 border-t border-yellow-200 pt-3">
+                  <ConsentSigningPanel
+                    appointmentId={apt.id}
+                    patientName={apt.patientName}
+                    onComplete={() => {
+                      setConsentingId(null);
                       router.refresh();
                     }}
                   />

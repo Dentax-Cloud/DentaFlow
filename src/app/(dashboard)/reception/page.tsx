@@ -19,6 +19,8 @@ export default async function ReceptionPage() {
   const canWriteAppointments = hasPermission(role, PERMISSIONS.appointments.write);
   const canVerifyInsurance =
     spineEnabled && hasPermission(role, PERMISSIONS.insurance.write);
+  const canStartConsent =
+    spineEnabled && hasPermission(role, PERMISSIONS.consent.write);
 
   const start = new Date();
   start.setHours(0, 0, 0, 0);
@@ -61,6 +63,12 @@ export default async function ReceptionPage() {
               take: 1,
               orderBy: { createdAt: "desc" },
             },
+            consentRecords: {
+              where: { purpose: "clinical", revokedAt: null },
+              select: { id: true },
+              take: 1,
+              orderBy: { grantedAt: "desc" },
+            },
           },
           take: 1,
           orderBy: { createdAt: "desc" },
@@ -93,6 +101,7 @@ export default async function ReceptionPage() {
       <WaitingRoomList
         spineEnabled={spineEnabled}
         canVerifyInsurance={canVerifyInsurance}
+        canStartConsent={canStartConsent}
         patients={waitingRoom.map((apt) => ({
           id: apt.id,
           patientName: `${apt.patient!.firstName} ${apt.patient!.lastName}`,
@@ -101,6 +110,7 @@ export default async function ReceptionPage() {
           hasInsuranceVerification: Boolean(
             apt.encounters[0]?.insuranceVerifications[0]?.id,
           ),
+          hasConsent: Boolean(apt.encounters[0]?.consentRecords[0]?.id),
         }))}
       />
 

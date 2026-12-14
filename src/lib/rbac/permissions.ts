@@ -30,6 +30,17 @@ export const PERMISSIONS = {
     write: "insurance:write",
   },
   /**
+   * Narrow front-desk capability: start/send the patient-facing clinical
+   * consent signing link at arrival (Module 6 Gate #2). Distinct from
+   * clinical_chart.write - Receptionist never reads or writes the clinical
+   * chart itself, only mints a token-scoped /visit/[token] link the patient
+   * signs on their own device/tablet; the consent record it produces is the
+   * same ConsentRecord the Gates-stage fallback button writes to.
+   */
+  consent: {
+    write: "consent:write",
+  },
+  /**
    * Store-facing chair tray/stock visibility (ChairDaySetup JSON).
    * Distinct from clinical_chart — STORE must not get chart access.
    */
@@ -90,6 +101,7 @@ export const RESOURCES = {
   clinical_chart: "clinical_chart",
   clinical_assist: "clinical_assist",
   insurance: "insurance",
+  consent: "consent",
   chair_inventory: "chair_inventory",
   billing: "billing",
   billing_collect: "billing_collect",
@@ -161,6 +173,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     clinical_chart: "full",
     clinical_assist: "full",
     insurance: "full",
+    consent: "full",
     chair_inventory: "full",
     billing: "full",
     billing_collect: "full",
@@ -179,6 +192,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     clinical_chart: "full",
     clinical_assist: "write",
     insurance: "none",
+    consent: "none",
     chair_inventory: "none",
     billing: "read",
     billing_collect: "none",
@@ -197,6 +211,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     clinical_chart: "read",
     clinical_assist: "write",
     insurance: "none",
+    consent: "none",
     chair_inventory: "read",
     billing: "none",
     billing_collect: "none",
@@ -215,6 +230,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     clinical_chart: "none",
     clinical_assist: "none",
     insurance: "write",
+    consent: "write",
     chair_inventory: "none",
     billing: "read",
     billing_collect: "write",
@@ -233,6 +249,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     clinical_chart: "none",
     clinical_assist: "none",
     insurance: "none",
+    consent: "none",
     chair_inventory: "none",
     billing: "full",
     billing_collect: "full",
@@ -251,6 +268,7 @@ export const PERMISSION_MATRIX: Record<DashboardRole, Record<Resource, AccessLev
     clinical_chart: "none",
     clinical_assist: "none",
     insurance: "none",
+    consent: "none",
     chair_inventory: "read",
     // Store job is stock/POS — PHI-adjacent clinic browse is not granted.
     billing: "none",
