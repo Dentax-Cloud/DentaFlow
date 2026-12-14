@@ -177,7 +177,7 @@ export default function PortalSettingsClient({
 
         {isLive ? (
           <>
-            <code className="mt-1 block rounded bg-gray-100 px-2 py-1 text-sm">{portalUrl}</code>
+            <code className="mt-1 block rounded bg-muted px-2 py-1 text-sm text-foreground">{portalUrl}</code>
             <canvas ref={qrRef} className="mt-4" />
             <p className="mt-2 text-xs text-muted-foreground">
               Patients can scan this QR code to open the portal
@@ -192,7 +192,7 @@ export default function PortalSettingsClient({
             </a>
           </>
         ) : (
-          <div className="mt-2 rounded-lg border border-dashed bg-gray-50 p-4 text-center text-sm text-muted-foreground">
+          <div className="mt-2 rounded-lg border border-dashed bg-muted p-4 text-center text-sm text-muted-foreground">
             {entitled
               ? "Portal is currently off. Turn on \"Enable patient portal\" above and save to activate — the URL and QR code will appear here once it's live."
               : "The patient portal isn't included in this clinic's plan, so no URL or QR code is shown."}

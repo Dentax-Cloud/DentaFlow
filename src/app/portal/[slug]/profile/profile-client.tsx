@@ -74,7 +74,7 @@ export default function PortalProfileClient({ slug, patient }: ProfileProps) {
       <PortalDesktopNav slug={slug} />
       <h1 className="text-xl font-bold">My Profile</h1>
 
-      <div className="rounded-xl border bg-white p-5 space-y-3">
+      <div className="rounded-xl border bg-white p-5 space-y-3 text-gray-900">
         <h2 className="font-semibold">Personal information</h2>
         <p>
           {patient.firstName} {patient.lastName}
@@ -100,7 +100,7 @@ export default function PortalProfileClient({ slug, patient }: ProfileProps) {
         )}
       </div>
 
-      <div className="rounded-xl border bg-white p-5 space-y-3">
+      <div className="rounded-xl border bg-white p-5 space-y-3 text-gray-900">
         <h2 className="font-semibold">Update contact details</h2>
         <input
           type="tel"

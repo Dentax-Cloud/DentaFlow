@@ -51,7 +51,7 @@ export default async function PortalInvoicesPage({
                     : "bg-yellow-100 text-yellow-700";
 
             return (
-              <div key={inv.id} className="space-y-3 rounded-xl border bg-white p-5">
+              <div key={inv.id} className="space-y-3 rounded-xl border bg-white p-5 text-gray-900">
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="font-mono text-sm font-semibold">

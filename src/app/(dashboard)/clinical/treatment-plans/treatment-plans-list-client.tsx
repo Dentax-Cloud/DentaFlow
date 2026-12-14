@@ -145,7 +145,7 @@ export function TreatmentPlansListClient({
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortKey)}
-              className="h-10 rounded-md border px-3 text-sm"
+              className="h-10 rounded-md border bg-background px-3 text-sm text-foreground"
             >
               <option value="date">Sort: date</option>
               <option value="status">Sort: status</option>

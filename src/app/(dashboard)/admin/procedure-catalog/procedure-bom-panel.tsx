@@ -264,7 +264,7 @@ export function ProcedureBomPanel({
           </div>
           <button
             type="button"
-            className="rounded-lg p-1.5 hover:bg-gray-100"
+            className="rounded-lg p-1.5 hover:bg-muted"
             onClick={onClose}
             aria-label="Close"
           >

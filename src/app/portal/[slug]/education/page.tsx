@@ -39,7 +39,7 @@ export default async function PortalEducationPage({
       ) : (
         <div className="space-y-4">
           {shared.map((s) => (
-            <div key={s.id} className="rounded-xl border bg-white p-5">
+            <div key={s.id} className="rounded-xl border bg-white p-5 text-gray-900">
               <h2 className="font-semibold">{s.title}</h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 Shared {s.sharedAt ? new Date(s.sharedAt).toLocaleDateString("en-AE") : ""}

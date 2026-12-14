@@ -49,7 +49,7 @@ export default async function PortalAppointmentsPage({
 
     return (
       <div
-        className={`rounded-xl border p-4 ${
+        className={`rounded-xl border p-4 text-gray-900 ${
           isPast ? "border-gray-200 bg-gray-50" : "border-blue-200 bg-white"
         }`}
       >

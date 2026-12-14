@@ -132,7 +132,7 @@ export default function BookClient({
         {[1, 2, 3, 4].map((s) => (
           <span
             key={s}
-            className={`rounded-full px-2 py-1 ${step === s ? "bg-blue-600 text-white" : "bg-gray-200"}`}
+            className={`rounded-full px-2 py-1 ${step === s ? "bg-blue-600 text-white" : "bg-gray-200 text-gray-900"}`}
           >
             <Bilingual text="Step" lang={lang} className="text-[10px]" /> {s}
           </span>
@@ -153,7 +153,7 @@ export default function BookClient({
                 setStep(2);
               }}
               className={`w-full rounded-xl border p-4 text-left hover:border-blue-400 ${
-                serviceId === s.id ? "border-blue-600 bg-blue-50" : ""
+                serviceId === s.id ? "border-blue-600 bg-blue-50 text-gray-900" : ""
               }`}
             >
               <p className="font-medium">{s.name}</p>
@@ -176,7 +176,7 @@ export default function BookClient({
           <select
             value={doctorId ?? ""}
             onChange={(e) => setDoctorId(e.target.value || undefined)}
-            className="w-full rounded-lg border px-3 py-2 text-sm"
+            className="w-full rounded-lg border bg-zinc-900 px-3 py-2 text-sm text-white"
           >
             <option value="">
               Any available doctor
@@ -193,7 +193,7 @@ export default function BookClient({
             value={date}
             onChange={(e) => setDate(e.target.value)}
             min={new Date().toISOString().split("T")[0]}
-            className="w-full rounded-lg border px-3 py-2 text-sm"
+            className="w-full rounded-lg border bg-zinc-900 px-3 py-2 text-sm text-white"
           />
           <button
             type="button"
@@ -225,7 +225,7 @@ export default function BookClient({
                   slot.available
                     ? "hover:border-blue-500"
                     : "cursor-not-allowed bg-gray-100 text-gray-400"
-                } ${time === slot.time ? "border-blue-600 bg-blue-50" : ""}`}
+                } ${time === slot.time ? "border-blue-600 bg-blue-50 text-gray-900" : ""}`}
               >
                 {slot.time}
               </button>
@@ -239,7 +239,7 @@ export default function BookClient({
           <h2 className="font-semibold">
             <Bilingual text="Confirm booking" lang={lang} />
           </h2>
-          <div className="rounded-xl border bg-gray-50 p-4 text-sm space-y-1">
+          <div className="rounded-xl border bg-gray-50 p-4 text-sm space-y-1 text-gray-900">
             {selectedService && <p>Service: {selectedService.name}</p>}
             <p>Date: {date}</p>
             <p>Time: {time}</p>

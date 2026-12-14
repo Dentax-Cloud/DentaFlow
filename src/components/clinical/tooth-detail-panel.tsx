@@ -198,7 +198,7 @@ export function ToothDetailPanel({
           <div className="min-w-[140px] flex-1">
             <Label className="text-xs">Other finding</Label>
             <select
-              className="mt-1 flex h-9 w-full rounded-md border px-3 text-sm"
+              className="mt-1 flex h-9 w-full rounded-md border bg-background px-3 text-sm text-foreground"
               value={advancedType}
               onChange={(e) => setAdvancedType(e.target.value as ToothConditionType)}
             >

@@ -763,8 +763,8 @@ export default function ProcedureCatalogClient({
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   placeholder="Search procedures..."
-                  className="pl-9 pr-3 py-2 rounded-lg border text-sm
-                    w-52"
+                  className="pl-9 pr-3 py-2 rounded-lg border bg-background text-sm
+                    text-foreground w-52"
                 />
               </div>
 
@@ -844,7 +844,7 @@ export default function ProcedureCatalogClient({
                     )
                   }
                   className="w-full flex items-center justify-between
-                    px-4 py-3 bg-gray-50 hover:bg-gray-100
+                    px-4 py-3 bg-muted text-foreground hover:bg-muted/80
                     transition-colors text-left"
                 >
                   <div className="flex items-center gap-3">
@@ -876,7 +876,7 @@ export default function ProcedureCatalogClient({
                 {expandedCategory === category && (
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b bg-gray-50/50">
+                      <tr className="border-b bg-muted/50">
                         <th className="text-left px-4 py-2
                           text-xs font-semibold text-muted-foreground">
                           Code
@@ -908,12 +908,12 @@ export default function ProcedureCatalogClient({
                       {procs.map(proc => (
                         <tr key={proc.id}
                           className={`border-b last:border-0
-                            hover:bg-gray-50 ${
+                            hover:bg-muted ${
                             !proc.isActive ? "opacity-50" : ""
                           }`}>
                           <td className="px-4 py-3">
                             <span className="font-mono text-xs
-                              bg-gray-100 px-1.5 py-0.5 rounded">
+                              bg-muted text-foreground px-1.5 py-0.5 rounded">
                               {proc.code}
                             </span>
                           </td>
@@ -994,7 +994,7 @@ export default function ProcedureCatalogClient({
                                 onClick={() =>
                                   setEditingProcedure(proc)
                                 }
-                                className="p-1.5 hover:bg-gray-100
+                                className="p-1.5 hover:bg-muted
                                   rounded-lg transition-colors"
                                 title="Edit pricing & settings"
                               >
@@ -1071,8 +1071,8 @@ export default function ProcedureCatalogClient({
                   value={importSearch}
                   onChange={e => setImportSearch(e.target.value)}
                   placeholder="Search library..."
-                  className="pl-9 pr-3 py-2 rounded-lg border
-                    text-sm w-52"
+                  className="pl-9 pr-3 py-2 rounded-lg border bg-background
+                    text-sm text-foreground w-52"
                 />
               </div>
               <select
@@ -1139,7 +1139,7 @@ export default function ProcedureCatalogClient({
             <div className="border rounded-xl overflow-hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b bg-gray-50">
+                  <tr className="border-b bg-muted">
                     <th className="px-4 py-2 w-8" />
                     <th className="text-left px-4 py-2 text-xs
                       font-semibold text-muted-foreground">
@@ -1167,7 +1167,7 @@ export default function ProcedureCatalogClient({
                   {filteredGPMR.map(g => (
                     <tr key={g.id}
                       className={`border-b last:border-0
-                        hover:bg-gray-50 cursor-pointer ${
+                        hover:bg-muted cursor-pointer ${
                         selectedGPMR.has(g.id)
                           ? "bg-primary/10"
                           : ""
@@ -1192,7 +1192,7 @@ export default function ProcedureCatalogClient({
                       </td>
                       <td className="px-4 py-3">
                         <span className="font-mono text-xs
-                          bg-gray-100 px-1.5 py-0.5 rounded">
+                          bg-muted text-foreground px-1.5 py-0.5 rounded">
                           {g.primaryCode}
                         </span>
                       </td>
@@ -1688,7 +1688,7 @@ export default function ProcedureCatalogClient({
                   <label
                     key={proc.id}
                     className={`flex items-center gap-3 px-3 py-2
-                      text-sm cursor-pointer hover:bg-gray-50
+                      text-sm cursor-pointer hover:bg-muted
                       border-b last:border-0 ${
                       bundleForm.selectedProcedures.includes(proc.id)
                         ? "bg-primary/10"

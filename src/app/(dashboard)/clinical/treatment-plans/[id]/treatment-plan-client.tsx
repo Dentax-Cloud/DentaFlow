@@ -523,7 +523,7 @@ function TreatmentItemRow({
   return (
     <div
       className={`flex items-center justify-between rounded-lg border p-3 ${
-        isCompleted ? "bg-gray-50 opacity-60" : "bg-card"
+        isCompleted ? "bg-muted opacity-60" : "bg-card"
       }`}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -752,7 +752,7 @@ function ScheduleVisitForm({
             value={date}
             onChange={(e) => setDate(e.target.value)}
             min={new Date().toISOString().split("T")[0]}
-            className="mt-1 block rounded-md border px-2 py-1.5 text-sm"
+            className="mt-1 block rounded-md border bg-background px-2 py-1.5 text-sm text-foreground"
           />
         </div>
         <div>
@@ -761,7 +761,7 @@ function ScheduleVisitForm({
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
-            className="mt-1 block rounded-md border px-2 py-1.5 text-sm"
+            className="mt-1 block rounded-md border bg-background px-2 py-1.5 text-sm text-foreground"
           />
         </div>
         <span className="pb-2 text-xs text-muted-foreground">{duration} min</span>

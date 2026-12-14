@@ -79,7 +79,7 @@ export default function PortalConsentClient({
             <Bilingual text="Completed" lang={lang} />
           </h2>
           {signed.map((f) => (
-            <div key={f.id} className="rounded-xl border bg-white p-4">
+            <div key={f.id} className="rounded-xl border bg-white p-4 text-gray-900">
               <p className="font-medium">{f.title}</p>
               <p className="text-xs text-green-700">
                 ✓{" "}

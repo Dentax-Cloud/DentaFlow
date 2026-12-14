@@ -102,13 +102,13 @@ export default async function PortalDashboard({
       </div>
 
       {upcomingAppointments.length > 0 && (
-        <div className="rounded-xl border bg-white p-4">
+        <div className="rounded-xl border bg-white p-4 text-gray-900">
           <h2 className="mb-3 font-semibold">Upcoming appointments</h2>
           <div className="space-y-3">
             {upcomingAppointments.map((apt) => (
               <div
                 key={apt.id}
-                className="flex items-center justify-between rounded-lg bg-blue-50 p-3"
+                className="flex items-center justify-between rounded-lg bg-blue-50 p-3 text-gray-900"
               >
                 <div>
                   <p className="text-sm font-medium">

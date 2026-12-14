@@ -120,7 +120,7 @@ export default function DoctorScheduleClient({
       </div>
 
       <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="border-b bg-gray-50 px-5 py-4">
+        <div className="border-b bg-muted px-5 py-4 text-foreground">
           <h2 className="font-semibold">Weekly Schedule</h2>
         </div>
 
@@ -129,7 +129,7 @@ export default function DoctorScheduleClient({
             <div
               key={day.dayOfWeek}
               className={`px-5 py-4 ${
-                !day.isWorkingDay ? "bg-gray-50 opacity-60" : ""
+                !day.isWorkingDay ? "bg-muted text-foreground opacity-60" : ""
               }`}
             >
               <div className="flex flex-wrap items-center gap-4">
@@ -165,7 +165,7 @@ export default function DoctorScheduleClient({
                         onChange={(e) =>
                           updateDay(day.dayOfWeek, { startTime: e.target.value })
                         }
-                        className="rounded border px-2 py-1.5 text-sm"
+                        className="rounded border bg-background px-2 py-1.5 text-sm text-foreground"
                       />
                       <span className="text-xs text-muted-foreground">to</span>
                       <input
@@ -174,7 +174,7 @@ export default function DoctorScheduleClient({
                         onChange={(e) =>
                           updateDay(day.dayOfWeek, { endTime: e.target.value })
                         }
-                        className="rounded border px-2 py-1.5 text-sm"
+                        className="rounded border bg-background px-2 py-1.5 text-sm text-foreground"
                       />
                     </div>
 
@@ -192,7 +192,7 @@ export default function DoctorScheduleClient({
                               breaks[0] = { ...breaks[0], start: e.target.value };
                               updateDay(day.dayOfWeek, { breaks });
                             }}
-                            className="rounded border px-2 py-1.5 text-sm"
+                            className="rounded border bg-background px-2 py-1.5 text-sm text-foreground"
                           />
                           <span className="text-xs">-</span>
                           <input
@@ -203,7 +203,7 @@ export default function DoctorScheduleClient({
                               breaks[0] = { ...breaks[0], end: e.target.value };
                               updateDay(day.dayOfWeek, { breaks });
                             }}
-                            className="rounded border px-2 py-1.5 text-sm"
+                            className="rounded border bg-background px-2 py-1.5 text-sm text-foreground"
                           />
                           <button
                             type="button"
@@ -296,7 +296,7 @@ export default function DoctorScheduleClient({
       </div>
 
       <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex items-center justify-between border-b bg-gray-50 px-5 py-4">
+        <div className="flex items-center justify-between border-b bg-muted px-5 py-4 text-foreground">
           <h2 className="font-semibold">Schedule Exceptions</h2>
           <button
             type="button"
@@ -365,7 +365,7 @@ export default function DoctorScheduleClient({
                   onChange={(e) =>
                     setExceptionForm((p) => ({ ...p, date: e.target.value }))
                   }
-                  className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground"
                 />
               </div>
               <div>
@@ -400,7 +400,7 @@ export default function DoctorScheduleClient({
                         startTime: e.target.value,
                       }))
                     }
-                    className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground"
                   />
                 </div>
                 <div className="flex-1">
@@ -414,7 +414,7 @@ export default function DoctorScheduleClient({
                         endTime: e.target.value,
                       }))
                     }
-                    className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground"
                   />
                 </div>
               </div>

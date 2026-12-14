@@ -33,12 +33,12 @@ type Appointment = {
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  SCHEDULED: "border-l-gray-300 bg-gray-50",
+  SCHEDULED: "border-l-gray-400 bg-gray-500/10",
   CONFIRMED: "border-l-blue-400 bg-primary/10",
-  ARRIVED: "border-l-yellow-400 bg-yellow-50",
-  IN_CHAIR: "border-l-purple-500 bg-purple-50",
-  COMPLETED: "border-l-green-400 bg-green-50",
-  INVOICED: "border-l-emerald-400 bg-emerald-50",
+  ARRIVED: "border-l-yellow-400 bg-yellow-400/10",
+  IN_CHAIR: "border-l-purple-500 bg-purple-500/10",
+  COMPLETED: "border-l-green-400 bg-green-500/10",
+  INVOICED: "border-l-emerald-400 bg-emerald-500/10",
 };
 
 const STATUS_BADGES: Record<string, string> = {

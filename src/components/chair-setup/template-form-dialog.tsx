@@ -149,7 +149,7 @@ export function TemplateFormDialog({
                     onChange={(e) =>
                       updateItem(index, { category: e.target.value as TrayItemCategory })
                     }
-                    className="w-full rounded border px-2 py-1.5 text-xs"
+                    className="w-full rounded border bg-background px-2 py-1.5 text-xs text-foreground"
                   >
                     {TRAY_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
