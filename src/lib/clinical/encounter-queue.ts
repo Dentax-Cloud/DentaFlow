@@ -4,6 +4,10 @@ import {
   getClinicDayBounds,
   resolveClinicTimezone,
 } from "@/lib/datetime/clinic-timezone";
+import {
+  isValidReadinessStage,
+  type PatientReadinessStage,
+} from "@/lib/appointments/readiness";
 
 export type EncounterQueueRow = {
   id: string;
@@ -13,6 +17,7 @@ export type EncounterQueueRow = {
   startTime: string;
   chairName: string | null;
   doctorName: string | null;
+  readinessStage: PatientReadinessStage | null;
 };
 
 export async function getEncounterQueueAppointments(
@@ -44,9 +49,11 @@ export async function getEncounterQueueAppointments(
     orderBy: { startTime: "asc" },
   });
 
-  return appointments
-    .filter((appt) => appt.patient)
-    .map((appt) => {
+  type QueueAppointment = (typeof appointments)[number];
+
+  const rows: EncounterQueueRow[] = appointments
+    .filter((appt: QueueAppointment) => appt.patient)
+    .map((appt: QueueAppointment) => {
       const patient = appt.patient!;
       const doctorName = appt.doctor?.user
         ? `Dr. ${appt.doctor.user.firstName ?? ""} ${appt.doctor.user.lastName ?? ""}`.trim()
@@ -59,6 +66,19 @@ export async function getEncounterQueueAppointments(
         startTime: appt.startTime.toISOString(),
         chairName: appt.chair?.name ?? null,
         doctorName,
+        readinessStage: isValidReadinessStage(appt.readinessStage)
+          ? appt.readinessStage
+          : null,
       };
     });
+
+  // Ready-for-doctor patients surface first so a doctor glancing at this
+  // panel sees who's actually waiting on them, not just who arrived first —
+  // readinessStage was previously tracked end-to-end but never read here.
+  return rows.sort((a, b) => {
+    const aReady = a.readinessStage === "READY_FOR_DOCTOR" ? 0 : 1;
+    const bReady = b.readinessStage === "READY_FOR_DOCTOR" ? 0 : 1;
+    if (aReady !== bReady) return aReady - bReady;
+    return a.startTime.localeCompare(b.startTime);
+  });
 }

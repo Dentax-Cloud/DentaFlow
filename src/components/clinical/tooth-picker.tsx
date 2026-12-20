@@ -12,11 +12,14 @@ import { cn } from "@/lib/utils";
  * Deliberately lighter than the full `Odontogram` (@/components/clinical/
  * dental-chart) — no condition coloring, no per-tooth SVG — since this is
  * an inline form control for "which teeth does this note concern", not a
- * clinical chart. A shared `ToothSurfaceOverlay` that also captures per-
- * tooth surfaces for procedure lines (gap #4's "findings → procedure" flow)
- * remains a reasonable follow-up once `addSpineProcedureLine` itself is
- * extended to accept tooth numbers/surfaces at add-time — it does not
- * today, so that wiring is out of scope here.
+ * clinical chart.
+ *
+ * `addSpineProcedureLine` accepts `toothNumbers`/`surfaces` server-side and
+ * this component is now wired into the procedure "Add line" form too
+ * (2026-12-20), not just exam findings. A shared `ToothSurfaceOverlay` that
+ * also captures per-tooth *surfaces* at add-time (not just tooth numbers)
+ * remains a reasonable follow-up — this picker still only selects whole
+ * teeth.
  */
 export function ToothPicker({
   value,

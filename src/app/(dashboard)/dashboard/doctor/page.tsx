@@ -67,6 +67,7 @@ export default async function DoctorDashboardPage() {
           insuranceProvider: true,
           insuranceNetwork: true,
           insuranceCoPayPercent: true,
+          noShowRisk: true,
         },
       },
       chair: { select: { id: true, name: true } },

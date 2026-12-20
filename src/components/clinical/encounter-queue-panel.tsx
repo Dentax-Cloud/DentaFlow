@@ -4,6 +4,7 @@ import Link from "next/link";
 import { formatClinicTime, resolveClinicTimezone } from "@/lib/datetime/clinic-timezone";
 import { encounterWorkspacePath } from "@/lib/clinical/encounter-url";
 import type { EncounterQueueRow } from "@/lib/clinical/encounter-queue";
+import { READINESS_STAGE_LABEL } from "@/lib/appointments/readiness";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,6 +43,15 @@ export function EncounterQueuePanel({ appointments, timezone }: Props) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{appt.patientName}</span>
                     <Badge variant="secondary">{appt.status.replace(/_/g, " ")}</Badge>
+                    {appt.readinessStage === "READY_FOR_DOCTOR" ? (
+                      <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">
+                        Ready for doctor
+                      </Badge>
+                    ) : appt.readinessStage ? (
+                      <Badge variant="outline">
+                        {READINESS_STAGE_LABEL[appt.readinessStage]}
+                      </Badge>
+                    ) : null}
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {formatClinicTime(new Date(appt.startTime), tz)}

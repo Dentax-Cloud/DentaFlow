@@ -96,6 +96,7 @@ type DraftState = {
   painScore: string;
   painNextAction: string;
   catalogId: string;
+  lineToothNumbers: string[];
   materialLineId: string;
   materialItemId: string;
   materialTier: "tracked" | "consumable";
@@ -133,6 +134,7 @@ const EMPTY_DRAFT: DraftState = {
   painScore: "",
   painNextAction: "",
   catalogId: "",
+  lineToothNumbers: [],
   materialLineId: "",
   materialItemId: "",
   materialTier: "consumable",
@@ -397,7 +399,7 @@ export function SpineWorkspaceClient({
           surfaces: line.surfaces ?? [],
           status: line.status,
         })),
-        { procedureCatalogId: draft.catalogId, toothNumbers: [], surfaces: [] },
+        { procedureCatalogId: draft.catalogId, toothNumbers: draft.lineToothNumbers, surfaces: [] },
       ),
   );
 
@@ -1543,6 +1545,14 @@ export function SpineWorkspaceClient({
                   disabled={pending}
                 />
               </div>
+              <div className="min-w-[16rem] flex-1">
+                <label className={labelCls}>Tooth number(s) (optional)</label>
+                <ToothPicker
+                  value={draft.lineToothNumbers}
+                  onChange={(teeth) => patchDraft({ lineToothNumbers: teeth })}
+                  disabled={pending}
+                />
+              </div>
               <button
                 type="button"
                 className={btnPrimary}
@@ -1562,16 +1572,18 @@ export function SpineWorkspaceClient({
                   ) {
                     return;
                   }
+                  const toothNumbers = draft.lineToothNumbers;
                   run(
                     () =>
                       addSpineProcedureLine({
                         encounterId: encounter.id,
                         procedureCatalogId: catalogId,
+                        toothNumbers: toothNumbers.length ? toothNumbers : undefined,
                       }),
                     "Procedure line added",
                     () => {
                       setAddLineCooldownCatalogId(catalogId);
-                      patchDraft({ catalogId: "" });
+                      patchDraft({ catalogId: "", lineToothNumbers: [] });
                     },
                   );
                 }}

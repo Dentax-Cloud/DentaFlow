@@ -245,6 +245,26 @@ export const advancePatientReadiness = createAction({
       entityId: appointment.id,
       metadata: { readinessStage: input.stage },
     });
+
+    // Readiness tracking previously had no read-side consumer at all — the
+    // assigned doctor only found out a patient was ready by having the
+    // encounter queue open and re-polling it. This closes that loop with
+    // the existing notification channel; a delivery failure here (e.g. the
+    // optional email leg) must not fail the readiness update itself.
+    if (input.stage === "READY_FOR_DOCTOR" && appointment.patient) {
+      const patientName =
+        `${appointment.patient.firstName} ${appointment.patient.lastName}`.trim();
+      notifyAppointmentStatus(
+        appointment.id,
+        ctx.tenant.id,
+        "READY_FOR_DOCTOR",
+        patientName,
+      ).catch(() => {
+        // Best-effort notification — the readiness state itself already
+        // persisted and broadcast above.
+      });
+    }
+
     return appointment;
   },
 });

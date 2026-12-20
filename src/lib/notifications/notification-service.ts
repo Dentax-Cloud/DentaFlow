@@ -13,6 +13,7 @@ export type NotificationType =
   | "APPOINTMENT_RESCHEDULED"
   | "PATIENT_ARRIVED"
   | "PATIENT_IN_CHAIR"
+  | "PATIENT_READY_FOR_DOCTOR"
   | "APPOINTMENT_COMPLETED"
   | "CHAIR_READY"
   | "CHAIR_LOW_STOCK"
@@ -240,6 +241,14 @@ export async function notifyAppointmentStatus(
       type: "PATIENT_IN_CHAIR",
       title: "Patient In Chair",
       body: inChairBodyLines.join("\n"),
+      link: appointment.patientId
+        ? encounterWorkspacePath(appointmentId)
+        : `/appointments?appointmentId=${appointmentId}`,
+    },
+    READY_FOR_DOCTOR: {
+      type: "PATIENT_READY_FOR_DOCTOR",
+      title: "Patient Ready",
+      body: `${patientName} is ready for you.\nChair: ${chairLabel}\nTime: ${appointmentTime}`,
       link: appointment.patientId
         ? encounterWorkspacePath(appointmentId)
         : `/appointments?appointmentId=${appointmentId}`,

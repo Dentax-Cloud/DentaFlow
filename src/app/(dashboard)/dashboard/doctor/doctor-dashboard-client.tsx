@@ -4,10 +4,11 @@ import { encounterWorkspacePath } from "@/lib/clinical/encounter-url";
 import type { UserRole } from "@prisma/client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, ChevronRight, Plus } from "lucide-react";
+import { AlertTriangle, Calendar, ChevronRight, Plus } from "lucide-react";
 import { AppointmentDrawer } from "@/components/appointments/appointment-drawer";
 import { HandoverNotesPanel } from "@/components/dashboard/handover-notes-panel";
 import type { HandoverNoteRow } from "@/app/(dashboard)/features/dashboard/handover-notes-actions";
+import { Badge } from "@/components/ui/badge";
 
 type Appointment = {
   id: string;
@@ -27,10 +28,20 @@ type Appointment = {
     insuranceProvider: string | null;
     insuranceNetwork: string | null;
     insuranceCoPayPercent: number | null;
+    noShowRisk?: "LOW" | "MEDIUM" | "HIGH" | null;
   };
   chair: { id: string; name: string } | null;
   branch: { name: string } | null;
 };
+
+// Same mapping used on the solo-clinic today board and patient detail page —
+// Patient.noShowRisk is a precomputed field (refreshPatientRiskScores), not
+// a live LLM call, so it's cheap to show on every row.
+function riskBadgeVariant(level: "LOW" | "MEDIUM" | "HIGH") {
+  if (level === "HIGH") return "destructive" as const;
+  if (level === "MEDIUM") return "warning" as const;
+  return "success" as const;
+}
 
 const STATUS_STYLES: Record<string, string> = {
   SCHEDULED: "border-l-gray-400 bg-gray-500/10",
@@ -232,6 +243,12 @@ export default function DoctorDashboardClient({
                             {appt.patient.insuranceCoPayPercent != null &&
                               ` · ${appt.patient.insuranceCoPayPercent}%`}
                           </span>
+                        )}
+                        {appt.patient.noShowRisk && appt.patient.noShowRisk !== "LOW" && (
+                          <Badge variant={riskBadgeVariant(appt.patient.noShowRisk)} className="gap-1">
+                            <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                            No-show {appt.patient.noShowRisk.toLowerCase()}
+                          </Badge>
                         )}
                       </div>
 

@@ -47,6 +47,8 @@ type Props = {
   claims: SerializedClaim[];
   claimableInvoices: ClaimableInvoice[];
   countryCode: string;
+  /** billing.write — create/submit/decision/appeal/payment actions */
+  canWrite?: boolean;
 };
 
 function ClaimCard({
@@ -122,7 +124,7 @@ function ProcedureTable({
   );
 }
 
-export function ClaimsClient({ claims, claimableInvoices, countryCode }: Props) {
+export function ClaimsClient({ claims, claimableInvoices, countryCode, canWrite = false }: Props) {
   const router = useRouter();
   const money = (amount: number) => formatCurrency(amount, countryCode);
   const searchParams = useSearchParams();
@@ -202,10 +204,12 @@ export function ClaimsClient({ claims, claimableInvoices, countryCode }: Props) 
           <Button variant="outline" asChild>
             <Link href="/billing">Back to billing</Link>
           </Button>
-          <Button onClick={() => setCreateOpen(true)} disabled={claimableInvoices.length === 0}>
-            <Plus className="mr-2 h-4 w-4" />
-            Create claim
-          </Button>
+          {canWrite && (
+            <Button onClick={() => setCreateOpen(true)} disabled={claimableInvoices.length === 0}>
+              <Plus className="mr-2 h-4 w-4" />
+              Create claim
+            </Button>
+          )}
         </div>
       </div>
 
@@ -356,7 +360,7 @@ export function ClaimsClient({ claims, claimableInvoices, countryCode }: Props) 
                   </p>
                 )}
 
-                {selected.status === "DRAFT" && (
+                {canWrite && selected.status === "DRAFT" && (
                   <div className="space-y-2 border-t pt-4">
                     <Label htmlFor="ref">Insurer reference number</Label>
                     <Input
@@ -383,7 +387,7 @@ export function ClaimsClient({ claims, claimableInvoices, countryCode }: Props) 
                   </div>
                 )}
 
-                {selected.status === "SUBMITTED" && (
+                {canWrite && selected.status === "SUBMITTED" && (
                   <Button
                     variant="outline"
                     disabled={isPending}
@@ -397,7 +401,7 @@ export function ClaimsClient({ claims, claimableInvoices, countryCode }: Props) 
                   </Button>
                 )}
 
-                {(selected.status === "SUBMITTED" ||
+                {canWrite && (selected.status === "SUBMITTED" ||
                   selected.status === "IN_REVIEW") && (
                   <div className="space-y-3 border-t pt-4">
                     <Label htmlFor="approved">Approved amount (partial)</Label>
@@ -469,7 +473,7 @@ export function ClaimsClient({ claims, claimableInvoices, countryCode }: Props) 
                   </div>
                 )}
 
-                {selected.status === "DENIED" && (
+                {canWrite && selected.status === "DENIED" && (
                   <Button
                     variant="outline"
                     disabled={isPending}
@@ -483,7 +487,7 @@ export function ClaimsClient({ claims, claimableInvoices, countryCode }: Props) 
                   </Button>
                 )}
 
-                {(selected.status === "APPROVED" ||
+                {canWrite && (selected.status === "APPROVED" ||
                   selected.status === "PARTIALLY_APPROVED") && (
                   <div className="space-y-2 border-t pt-4">
                     <Label htmlFor="paid">Insurer paid amount</Label>

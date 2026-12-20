@@ -21,9 +21,12 @@ type RecallRow = Recall & {
 export function RecallsClient({
   overdue,
   upcoming,
+  canWrite = false,
 }: {
   overdue: RecallRow[];
   upcoming: RecallRow[];
+  /** crm.write — send reminder / mark complete */
+  canWrite?: boolean;
 }) {
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -61,14 +64,18 @@ export function RecallsClient({
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => handleReminder(recall.id)}>
-            <Mail className="mr-1 h-3 w-3" />
-            Send reminder
-          </Button>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => handleComplete(recall.id)}>
-            <Check className="mr-1 h-3 w-3" />
-            Complete
-          </Button>
+          {canWrite && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => handleReminder(recall.id)}>
+              <Mail className="mr-1 h-3 w-3" />
+              Send reminder
+            </Button>
+          )}
+          {canWrite && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => handleComplete(recall.id)}>
+              <Check className="mr-1 h-3 w-3" />
+              Complete
+            </Button>
+          )}
           <Button size="sm" asChild>
             <Link href={`/appointments?patientId=${recall.patientId}`}>
               <Calendar className="mr-1 h-3 w-3" />
