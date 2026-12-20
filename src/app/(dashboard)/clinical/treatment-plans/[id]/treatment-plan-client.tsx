@@ -112,11 +112,20 @@ export function TreatmentPlanClient({
   procedures,
   versions,
   estimateData,
+  canManagePlan = false,
+  canInvoice = false,
+  canSchedule = false,
 }: {
   plan: TreatmentPlanView;
   procedures: ProcedureRow[];
   versions: PlanVersionRow[];
   estimateData: TreatmentPlanEstimateData;
+  /** clinical_chart.write — propose/accept/decline/complete/start/revise, share link, add/edit/remove items */
+  canManagePlan?: boolean;
+  /** billing.write — generate an invoice from the plan or a single visit */
+  canInvoice?: boolean;
+  /** appointments.write — schedule a visit's appointment */
+  canSchedule?: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -251,34 +260,37 @@ export function TreatmentPlanClient({
           {estimateData.preAuth && (
             <PreAuthStatusBadge status={estimateData.preAuth.status} compact />
           )}
-          {config.nextActions
-            .filter((a) => a !== "delete")
-            .map((action) => (
-              <Button
-                key={action}
-                size="sm"
-                variant={
-                  action === "decline" ? "destructive" : action === "accept" ? "default" : "outline"
-                }
-                onClick={() => handleStatusChange(action)}
-                disabled={isPending || (action === "start" && blockStart)}
-                title={
-                  action === "start" && blockStart
-                    ? "Pre-authorization approval required"
-                    : undefined
-                }
-              >
-                {action === "propose" && "Send for approval"}
-                {action === "accept" && "Accept plan"}
-                {action === "decline" && "Decline"}
-                {action === "complete" && "Mark complete"}
-                {action === "start" && "Start treatment"}
-                {action === "revise" && "Revise plan"}
-              </Button>
-            ))}
-          <Button size="sm" variant="outline" onClick={handleShare} disabled={isPending}>
-            Share with patient
-          </Button>
+          {canManagePlan &&
+            config.nextActions
+              .filter((a) => a !== "delete")
+              .map((action) => (
+                <Button
+                  key={action}
+                  size="sm"
+                  variant={
+                    action === "decline" ? "destructive" : action === "accept" ? "default" : "outline"
+                  }
+                  onClick={() => handleStatusChange(action)}
+                  disabled={isPending || (action === "start" && blockStart)}
+                  title={
+                    action === "start" && blockStart
+                      ? "Pre-authorization approval required"
+                      : undefined
+                  }
+                >
+                  {action === "propose" && "Send for approval"}
+                  {action === "accept" && "Accept plan"}
+                  {action === "decline" && "Decline"}
+                  {action === "complete" && "Mark complete"}
+                  {action === "start" && "Start treatment"}
+                  {action === "revise" && "Revise plan"}
+                </Button>
+              ))}
+          {canManagePlan && (
+            <Button size="sm" variant="outline" onClick={handleShare} disabled={isPending}>
+              Share with patient
+            </Button>
+          )}
         </div>
       </div>
 
@@ -330,7 +342,7 @@ export function TreatmentPlanClient({
         </TabsList>
 
         <TabsContent value="visits" className="space-y-4">
-          {["DRAFT", "ACCEPTED", "IN_PROGRESS"].includes(plan.status) && (
+          {canManagePlan && ["DRAFT", "ACCEPTED", "IN_PROGRESS"].includes(plan.status) && (
             <Button variant="outline" size="sm" onClick={() => setShowAddItem(!showAddItem)}>
               + Add procedure
             </Button>
@@ -370,26 +382,30 @@ export function TreatmentPlanClient({
                       </span>
                     </CardTitle>
                     <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          setShowSchedule(showSchedule === visitNum ? null : visitNum)
-                        }
-                      >
-                        Schedule
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleGenerateInvoice(visitNum)}
-                        disabled={isPending}
-                      >
-                        Invoice visit
-                      </Button>
+                      {canSchedule && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setShowSchedule(showSchedule === visitNum ? null : visitNum)
+                          }
+                        >
+                          Schedule
+                        </Button>
+                      )}
+                      {canInvoice && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleGenerateInvoice(visitNum)}
+                          disabled={isPending}
+                        >
+                          Invoice visit
+                        </Button>
+                      )}
                     </div>
                   </div>
-                  {showSchedule === visitNum && (
+                  {canSchedule && showSchedule === visitNum && (
                     <ScheduleVisitForm
                       planId={plan.id}
                       visitNumber={visitNum}
@@ -407,7 +423,10 @@ export function TreatmentPlanClient({
                     <TreatmentItemRow
                       key={item.id}
                       item={item}
-                      canEdit={["DRAFT", "ACCEPTED", "IN_PROGRESS"].includes(plan.status)}
+                      canEdit={
+                        canManagePlan &&
+                        ["DRAFT", "ACCEPTED", "IN_PROGRESS"].includes(plan.status)
+                      }
                       onUpdate={() => router.refresh()}
                     />
                   ))}
@@ -423,7 +442,7 @@ export function TreatmentPlanClient({
             </div>
           )}
 
-          {plan.items.length > 0 && (
+          {canInvoice && plan.items.length > 0 && (
             <Button
               onClick={() => handleGenerateInvoice()}
               disabled={isPending}

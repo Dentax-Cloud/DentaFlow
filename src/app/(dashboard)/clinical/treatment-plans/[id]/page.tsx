@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { tenantWhere } from "@/lib/tenant/scoped";
 import { serializeDecimal } from "@/lib/utils/serialize";
 import { mapPlanItemForClient } from "@/lib/clinical/treatment-plan-types";
+import { hasPermission, PERMISSIONS } from "@/lib/rbac/permissions";
+import { requireStaffMemberRole } from "@/lib/rbac/staff-role";
 import { TreatmentPlanClient } from "./treatment-plan-client";
 import { getTreatmentPlanEstimateData } from "@/app/(dashboard)/features/insurance/treatment-estimate-actions";
 
@@ -16,6 +18,16 @@ export default async function TreatmentPlanDetailPage({
 }) {
   const { id } = await params;
   const ctx = await requireRouteAccess("clinical_schedule", "read");
+  // This page is reachable with clinical_schedule read access alone (e.g.
+  // reception viewing a plan to invoice a visit), but every action button
+  // below calls a server action gated behind a stricter permission and is
+  // already rejected server-side for an unauthorized role — these flags
+  // only keep the buttons from being shown in the first place, matching the
+  // same guard already applied on the plan list page.
+  const role = requireStaffMemberRole(ctx);
+  const canManagePlan = hasPermission(role, PERMISSIONS.clinical_chart.write);
+  const canInvoice = hasPermission(role, PERMISSIONS.billing.write);
+  const canSchedule = hasPermission(role, PERMISSIONS.appointments.write);
 
   const plan = await db.treatmentPlan.findFirst({
     where: tenantWhere(ctx.tenant.id, { id, deletedAt: null }),
@@ -81,6 +93,9 @@ export default async function TreatmentPlanDetailPage({
         title: v.title,
       }))}
       estimateData={estimateData}
+      canManagePlan={canManagePlan}
+      canInvoice={canInvoice}
+      canSchedule={canSchedule}
     />
   );
 }
